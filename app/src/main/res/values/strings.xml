@@ -20,7 +20,10 @@
     <string name="skep_ending">Пропустить эндинг</string>
     <string name="not_available_in_this_region">Не доступно на територии России</string>
     <string name="enter_name">Введите название</string>
-    <string name="nothing_found">Ничего не найдено</string>
+    <string name="search_enter_title">Введите название для поиска</string>
+    <string name="search_min_query_length">Введите минимум %1$d символа</string>
+    <string name="nothing_found">Ничего не найдено.</string>
+    <string name="search_nothing_found_hint">Возможно, эта команда не озвучивала этот релиз. Попробуйте поискать у других студий.</string>
     <string name="your_stop">Вы смотрели: %1$s</string>
     <string name="continue_watching">Продолжить просмотр</string>
     <string name="loading_error">Ошибка загрузки</string>
@@ -30,5 +33,25 @@
     <string name="internet_unavailable">Отсутствует интернет. Проверьте подключение. Возможно вы находитесь в регионе который не поддерживается.\n Возможно три волшебные буквы смогут вам помочь решить эту проблему</string>
     <string name="api_unavailable">Не которые данные не работают в вашем регионе,\nтри волшебные буквы могут помочь вам решить эту проблему</string>
     <string name="other_load_error">Не удалось загрузить данные. Попробуйте еще раз</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_history">History</string>
+    <string name="nav_profile">Profile</string>
+    <string name="calendar_title">Календарь</string>
+    <string name="calendar_refresh">Обновить расписание</string>
+    <string name="calendar_retry">Повторить</string>
+    <string name="calendar_empty">Пока нет запланированных серий</string>
+    <string name="calendar_connection_failed">Проверьте подключение и повторите попытку</string>
+    <string name="calendar_load_failed">Не удалось загрузить расписание Shikimori</string>
+    <string name="calendar_refresh_failed">Не удалось обновить расписание. Показаны ранее загруженные серии.</string>
+    <string name="calendar_episode_at">Серия %1$d · %2$s</string>
+    <string name="calendar_episode_of_total_at">%1$d из %2$d · %3$s</string>
+    <string name="calendar_premiere">Премьера</string>
+    <string name="calendar_open_shikimori">Открыть на Shikimori</string>
+    <string name="calendar_open_failed">Не удалось открыть страницу Shikimori</string>
+    <string name="calendar_show_title_actions">Показать действия с тайтлом</string>
+    <string name="calendar_block_title">Скрыть тайтл из календаря</string>
+    <string name="calendar_block_failed">Не удалось скрыть тайтл. Попробуйте ещё раз.</string>
+    <string name="calendar_blocklist_unavailable">Не удалось загрузить список скрытых тайтлов</string>
 
 </resources>

@@ -286,6 +286,7 @@ fun PlayerSlider(
     bufferedFraction: Float,
     onSeekMs: (Long) -> Unit,
     onChangePositionStart: (Long) -> Unit,
+    onPositionChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val range = 0f..playerDurationMs.coerceAtLeast(1L).toFloat()
@@ -293,6 +294,7 @@ fun PlayerSlider(
         value = playerPositionMs.toFloat(),
         onPreviewChange = { onChangePositionStart(it.toLong()) },
         onCommitChange = { onSeekMs(it.toLong()) },
+        onInteractionFinished = onPositionChangeFinished,
         valueRange = range,
         bufferedFraction = bufferedFraction,
         activeColor = PlayerColor,

@@ -20,7 +20,8 @@ sealed class ReleaseSource(
     }
 
     companion object {
-        val items = listOf(Aniliberty, DreamCast)
+        // A source object can trigger initialization of its superclass before its instance is set.
+        val items: List<ReleaseSource> by lazy { listOf(Aniliberty, DreamCast) }
 
         fun fromValue(value: String): ReleaseSource? {
             return items.firstOrNull { it.value == value }

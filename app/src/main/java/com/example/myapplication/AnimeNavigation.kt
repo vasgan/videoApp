@@ -13,9 +13,9 @@ import com.example.myapplication.AnimeDestinationsArgs.GENRE_ID_ARG
 import com.example.myapplication.AnimeDestinationsArgs.PLAYER_URLS
 import com.example.myapplication.AnimeDestinationsArgs.RELEASE_EPISODE
 import com.example.myapplication.AnimeDestinationsArgs.RELEASE_ID_ARG
+import com.example.myapplication.AnimeScreens.CALENDAR_SCREEN
 import com.example.myapplication.AnimeScreens.DETAIL_RELEASE_SCREEN
 import com.example.myapplication.AnimeScreens.FAVORITE_SCREEN
-import com.example.myapplication.AnimeScreens.GLOBAL_SEARCH_SCREEN
 import com.example.myapplication.AnimeScreens.HISTORY_SCREEN
 import com.example.myapplication.AnimeScreens.MAIN_SCREEN
 import com.example.myapplication.AnimeScreens.PLAYER_SCREEN
@@ -33,7 +33,7 @@ private object AnimeScreens {
     const val SEARCH_SCREEN = "search_screen"
     const val DETAIL_RELEASE_SCREEN = "details_screen"
     const val PROFILE_SCREEN = "profile_screen"
-    const val GLOBAL_SEARCH_SCREEN = "global_search_screen"
+    const val CALENDAR_SCREEN = "calendar_screen"
     const val FAVORITE_SCREEN = "favorite_screen"
     const val WILL_WATCH_SCREEN = "will_watch_screen"
     const val PLAYER_SCREEN = "player_screen"
@@ -58,7 +58,7 @@ object AnimeDestinations {
     const val SEARCH_SCREEN_ROUTE = "$SEARCH_SCREEN?$GENRE_ID_ARG={$GENRE_ID_ARG}"
     const val PROFILE_SCREEN_ROUTE = PROFILE_SCREEN
     const val FAVORITE_SCREEN_ROUTE = FAVORITE_SCREEN
-    const val GLOBAL_SEARCH_SCREEN_ROUTE = GLOBAL_SEARCH_SCREEN
+    const val CALENDAR_SCREEN_ROUTE = CALENDAR_SCREEN
     const val WILL_WATCH_SCREEN_ROUTE = WILL_WATCH_SCREEN
     const val HISTORY_SCREEN_ROUTE = HISTORY_SCREEN
     const val PROFILE_HISTORY_SCREEN_ROUTE = "$PROFILE_SCREEN/$HISTORY_SCREEN"
@@ -82,7 +82,7 @@ object AnimeDestinations {
 object RootGraphs {
     const val HOME_GRAPH = "home_graph"
     const val SEARCH_GRAPH = "search_graph"
-    const val GLOBAL_SEARCH_GRAPH = "global_search_graph"
+    const val CALENDAR_GRAPH = "calendar_graph"
     const val HISTORY_GRAPH = "history_graph"
     const val PROFILE_GRAPH = "profile_graph"
 }
@@ -165,7 +165,6 @@ class AnimeNavigation(private val navController: NavController) {
 
         return when {
             RootGraphs.SEARCH_GRAPH in hierarchy -> RootGraphs.SEARCH_GRAPH
-            RootGraphs.GLOBAL_SEARCH_GRAPH in hierarchy -> RootGraphs.GLOBAL_SEARCH_GRAPH
             RootGraphs.HISTORY_GRAPH in hierarchy -> RootGraphs.HISTORY_GRAPH
             RootGraphs.PROFILE_GRAPH in hierarchy -> RootGraphs.PROFILE_GRAPH
             else -> RootGraphs.HOME_GRAPH

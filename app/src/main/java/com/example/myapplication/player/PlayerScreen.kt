@@ -13,11 +13,19 @@ import com.example.myapplication.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -60,7 +69,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
+private const val CONTROLS_AUTO_HIDE_DELAY_MS = 5_000L
+
 @SuppressLint("ResourceAsColor")
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(
     episodeCount: Int,
@@ -89,7 +101,7 @@ fun PlayerScreen(
     val showSupportView by viewModel.uiStateSpeedX2.collectAsState()
     val seekTo by viewModel.uiStatePlayerSeek.collectAsState()
     val position by viewModel.uiStatePosition.collectAsState()
-    val visible by viewModel.uiStateHideViews.collectAsStateWithLifecycle()
+    val controlsVisible by viewModel.controlsVisible.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsState()
     val dragging by viewModel.draggingState.collectAsState()
     val isFavorite by viewModel.favoriteUiState.collectAsState()
@@ -98,7 +110,19 @@ fun PlayerScreen(
     val uiStateHistory by viewModel.uiStateHistoryPosition.collectAsState()
     var started by rememberSaveable { mutableStateOf(false) }
     var control by remember { mutableStateOf<MediaController?>(null) }
+    var isPlaybackActive by remember(control) { mutableStateOf(control?.isPlaying == true) }
+    var controlsInteraction by remember { mutableLongStateOf(0L) }
+    val windowInfo = LocalWindowInfo.current
     val showCastDevicePicker = rememberCastDevicePicker()
+
+    val canAutoHideControls = controlsVisible && isPlaybackActive && !isInPipMode &&
+        !dragging && !showSeriesList && !showChangeQuality && windowInfo.isWindowFocused
+    LaunchedEffect(canAutoHideControls, controlsInteraction, episodeNumber) {
+        if (canAutoHideControls) {
+            delay(CONTROLS_AUTO_HIDE_DELAY_MS)
+            viewModel.hideControls()
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.initViewModel(episodeCount, releaseBase, doubers)
@@ -173,23 +197,18 @@ fun PlayerScreen(
         DisposableEffect(control) {
             val currentControl = control
             val playerListener = object : Player.Listener {
-                private var wasSeek = false
                 override fun onPositionDiscontinuity(
                     oldPosition: Player.PositionInfo,
                     newPosition: Player.PositionInfo,
                     reason: Int
                 ) {
                     if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-                        wasSeek = true
                         viewModel.updateHistory(currentControl?.currentPosition ?: 0L)
                     }
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    if (wasSeek && isPlaying) {
-                        wasSeek = false
-                        viewModel.draggingEnd()
-                    }
+                    isPlaybackActive = isPlaying
                     viewModel.updateHistory(currentControl?.currentPosition ?: 0L)
                 }
             }
@@ -241,7 +260,7 @@ fun PlayerScreen(
                             }
                         },
                         onTap = {
-                            viewModel.outClick()
+                            viewModel.toggleControls()
                         },
                         onPress = {
                             var weStart = false
@@ -286,7 +305,7 @@ fun PlayerScreen(
             }
 
             AnimatedVisibility(
-                visible = visible,
+                visible = controlsVisible,
                 enter = fadeIn(animationSpec = tween(600)),
                 exit = fadeOut(animationSpec = tween(600))
             ) {
@@ -298,15 +317,18 @@ fun PlayerScreen(
                     isFavorite,
                     uiStateShowOpening,
                     uiStateShowEnding, {
+                        controlsInteraction++
                         viewModel.onFavoriteClick()
                     }, {
-                        if (PipCallback()) viewModel.urgentlyHideViews()
+                        if (PipCallback()) viewModel.hideControls()
                     }, {
                         showChangeQuality = true
                     }, {
+                        controlsInteraction++
                         release?.episodes?.getOrNull(episodeNumber)?.ending?.end?.toLong()
                             ?.let { control?.seekTo(it * 1000) }
                     }, {
+                        controlsInteraction++
                         release?.episodes?.getOrNull(episodeNumber)?.opening?.end?.toLong()
                             ?.let { control?.seekTo(it * 1000) }
                     }
@@ -319,6 +341,7 @@ fun PlayerScreen(
                     }, playerPause = {
                         viewModel.pauseClick()
                     }, playerPlay = {
+                        controlsInteraction++
                         viewModel.playClick()
                     }, seekForward = {
                         changeEpisode(episodeNumber + 1)
@@ -326,14 +349,20 @@ fun PlayerScreen(
                 //Верхний бар плеера
                 TopBarPlayer(
                     Modifier
-                        .padding(end = 16.dp, bottom = 16.dp)
-                        .align(Alignment.TopCenter),
+                        .align(Alignment.TopCenter)
+                        .windowInsetsPadding(
+                            WindowInsets.statusBarsIgnoringVisibility
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Top)
+                        )
+                        .padding(end = 16.dp, bottom = 16.dp),
                     release,
                     episodeNumber,
                     {
                         activity?.setFullscreen(false)
                         onBackClick()
                     }, {
+                        controlsInteraction++
                         showCastDevicePicker()
                     }, {
                         showSeriesList = true
@@ -351,6 +380,10 @@ fun PlayerScreen(
                         onSeekMs = {
                             control?.seekTo(it)
                         },
+                        onPositionChangeFinished = {
+                            viewModel.draggingEnd()
+                            controlsInteraction++
+                        },
                         onChangePositionStart = { dragPosition ->
                             draggingPosition = dragPosition
                             viewModel.dragging()
@@ -362,6 +395,7 @@ fun PlayerScreen(
                         .padding(start = 32.dp, bottom = 24.dp)
                         .align(Alignment.BottomStart)
                         .clickable {
+                            controlsInteraction++
                             viewModel.showCurrentTime()
                         },
                     text = calculateTimeString(

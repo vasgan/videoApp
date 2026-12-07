@@ -7,27 +7,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -45,7 +36,7 @@ import com.example.myapplication.ui.EmptyState
 import com.example.myapplication.ui.LoadingSpinner
 import com.example.myapplication.ui.ReleaseElementView
 import com.example.myapplication.ui.ReleaseElementViewDreamCast
-import kotlinx.coroutines.launch
+import com.example.myapplication.ui.ReleaseSourcePager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("FrequentlyChangingValue")
@@ -72,12 +63,6 @@ fun ListScreen(
     val historyDreamCast by viewModel.uiStateDreamCastHistory.collectAsState()
     val itemsAniliberty by viewModel.uiState.collectAsState()
     val itemsDreamCast by viewModel.uiDreamCastState.collectAsState()
-    val tabs = listOf(
-        stringResource(R.string.aniliberty),
-        stringResource(R.string.dreamcast)
-    )
-    val pagerState = rememberPagerState(pageCount = { tabs.size })
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel) {
         viewModel.continueWatchingEvents.collect { destination ->
@@ -85,59 +70,34 @@ fun ListScreen(
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(top = 16.dp)
-    ) {
-        TabRow(
-            selectedTabIndex = pagerState.currentPage,
-            indicator = { positions ->
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier
-                        .tabIndicatorOffset(positions[pagerState.currentPage])
-                        .height(2.dp),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        ) {
-            tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = pagerState.currentPage == index,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                    text = { Text(title) }
-                )
-            }
+    val listPadding = PaddingValues(horizontal = 16.dp)
+    ReleaseSourcePager(
+        modifier = Modifier.padding(innerPadding),
+        aniliberty = {
+            AnilibertyPage(
+                innerPadding = listPadding,
+                state = itemsAniliberty,
+                history = historyAL,
+                listState = listAlState,
+                onRefresh = viewModel::refreshAniliberty,
+                onScrollEnd = viewModel::scrollEndAnilibria,
+                onItemClick = onItemClick,
+                onContinueWatchingClick = viewModel::continueWatching
+            )
+        },
+        dreamCast = {
+            DreamCastPage(
+                innerPadding = listPadding,
+                state = itemsDreamCast,
+                history = historyDreamCast,
+                listState = listDcState,
+                onRefresh = viewModel::refreshDreamCast,
+                onScrollEnd = viewModel::scrollEndDC,
+                onItemClick = onDreamCastItemClick,
+                onContinueWatchingClick = viewModel::continueWatchingDreamCast
+            )
         }
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize()
-        ) { page ->
-            when (page) {
-                0 -> AnilibertyPage(
-                    innerPadding = innerPadding,
-                    state = itemsAniliberty,
-                    history = historyAL,
-                    listState = listAlState,
-                    onRefresh = viewModel::refreshAniliberty,
-                    onScrollEnd = viewModel::scrollEndAnilibria,
-                    onItemClick = onItemClick,
-                    onContinueWatchingClick = viewModel::continueWatching
-                )
-
-                1 -> DreamCastPage(
-                    innerPadding = innerPadding,
-                    state = itemsDreamCast,
-                    history = historyDreamCast,
-                    listState = listDcState,
-                    onRefresh = viewModel::refreshDreamCast,
-                    onScrollEnd = viewModel::scrollEndDC,
-                    onItemClick = onDreamCastItemClick,
-                    onContinueWatchingClick = viewModel::continueWatchingDreamCast
-                )
-            }
-        }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

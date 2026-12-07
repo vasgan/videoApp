@@ -19,8 +19,19 @@ interface HistoryDao {
     @Query("SELECT * FROM history WHERE releaseId = :id AND doubers = :source ORDER BY dateUpdate DESC")
     suspend fun getHistory(id: Int, source: String): List<History>?
 
-    @Query("SELECT * FROM history")
-    suspend fun getHistories(): List<History>?
+    @Query(
+        """
+        SELECT entry.* FROM history AS entry
+        WHERE entry.episodeId = (
+            SELECT candidate.episodeId FROM history AS candidate
+            WHERE candidate.releaseId = entry.releaseId AND candidate.doubers = entry.doubers
+            ORDER BY candidate.dateUpdate DESC, candidate.episodeId DESC
+            LIMIT 1
+        )
+        ORDER BY entry.dateUpdate DESC, entry.releaseId, entry.doubers
+        """
+    )
+    suspend fun getLatestEpisodesByRelease(): List<History>
 
     @Query("SELECT * FROM history WHERE doubers = :source ORDER BY dateUpdate DESC LIMIT 1")
     suspend fun getLastHistoryForSource(source: String): History?

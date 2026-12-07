@@ -12,7 +12,7 @@ class HistoryRepositoryImpl (val historyDb: HistoryDao) : HistoryRepository {
     }
 
     override suspend fun getHistory(): List<History>? {
-        return historyDb.getHistories()
+        return historyDb.getLatestEpisodesByRelease()
     }
 
     override suspend fun getHistoryRelease(releaseId: Int, source: String): List<History>? {

@@ -2,6 +2,7 @@ package com.example.myapplication.di.module
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.example.myapplication.calendar_screen.CalendarViewModel
 import com.example.myapplication.di.ViewModelFactory
 import com.example.myapplication.di.ViewModelKey
 import com.example.myapplication.favorite_screen.FavoriteScreenViewModel
@@ -34,6 +35,11 @@ abstract class ViewModelModule {
     @IntoMap
     @ViewModelKey(SearchScreenViewModel::class)
     abstract fun bindSearchScreenViewModel(searchScreenViewModel: SearchScreenViewModel): ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey(CalendarViewModel::class)
+    abstract fun bindCalendarViewModel(viewModel: CalendarViewModel): ViewModel
 
     @Binds
     @IntoMap

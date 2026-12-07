@@ -8,8 +8,6 @@ import com.example.myapplication.data.ui_data.Release
 import com.example.myapplication.repository.favorite.FavoriteRepository
 import com.example.myapplication.repository.history.HistoryRepository
 import com.example.myapplication.repository.video.ReleaseRepository
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,8 +21,8 @@ class PlayerViewModel @Inject constructor(
     private val favoriteRepository: FavoriteRepository,
     private val historyRepository: HistoryRepository
 ) : ViewModel() {
-    private val _uiStateHideViews: MutableStateFlow<Boolean> = MutableStateFlow(true)
-    val uiStateHideViews: StateFlow<Boolean> = _uiStateHideViews.asStateFlow()
+    private val _controlsVisible = MutableStateFlow(true)
+    val controlsVisible: StateFlow<Boolean> = _controlsVisible.asStateFlow()
 
     private val _uiPLayerState: MutableStateFlow<PlayerState> =
         MutableStateFlow(PlayerState.OnPlay())
@@ -67,8 +65,6 @@ class PlayerViewModel @Inject constructor(
 
     private var historiesRelease: List<History>? = null
 
-    private var hideViewsJob: Job? = null
-
     private var doubersVm = ""
 
     @SuppressLint("SuspiciousIndentation")
@@ -97,22 +93,12 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun outClick() {
-        hideViewsJob?.cancel()
-        _uiStateHideViews.value = !_uiStateHideViews.value
+    fun toggleControls() {
+        _controlsVisible.value = !_controlsVisible.value
     }
 
-    fun urgentlyHideViews() {
-        hideViewsJob?.cancel()
-        _uiStateHideViews.value = !_uiStateHideViews.value
-    }
-
-    fun hideViews() {
-        hideViewsJob?.cancel()
-        hideViewsJob = viewModelScope.launch {
-            delay(10_000)
-            _uiStateHideViews.value = !_uiStateHideViews.value
-        }
+    fun hideControls() {
+        _controlsVisible.value = false
     }
 
     fun fastSpeed() {
@@ -136,27 +122,22 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun showCurrentTime() {
-        hideViews()
         _uiStateShowCurrentTime.value = !_uiStateShowCurrentTime.value
     }
 
     fun dragging() {
         _uiDraggingState.value = true
-        hideViewsJob?.cancel()
     }
 
     fun draggingEnd() {
         _uiDraggingState.value = false
-        hideViews()
     }
 
     fun pauseClick() {
-        hideViews()
         _uiPLayerState.value = PlayerState.OnPause()
     }
 
     fun playClick() {
-        hideViews()
         _uiPLayerState.value = PlayerState.OnPlay()
     }
 
@@ -166,7 +147,6 @@ class PlayerViewModel @Inject constructor(
 
         findEpisodeHistory(episodeNum)
         updateHistory(position)
-        hideViews()
         _uiStateEpisode.value = episodeNum
     }
 

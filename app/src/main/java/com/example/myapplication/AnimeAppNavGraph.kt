@@ -1,5 +1,6 @@
 package com.example.myapplication
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Icon
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,8 +27,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import com.example.myapplication.AnimeDestinations.CALENDAR_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.FAVORITE_SCREEN_ROUTE
-import com.example.myapplication.AnimeDestinations.GLOBAL_SEARCH_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.HISTORY_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.MAIN_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.PLAYER_SCREEN_ROUTE
@@ -43,6 +45,8 @@ import com.example.myapplication.AnimeDestinationsArgs.GENRE_ID_ARG
 import com.example.myapplication.AnimeDestinationsArgs.PLAYER_URLS
 import com.example.myapplication.AnimeDestinationsArgs.RELEASE_EPISODE
 import com.example.myapplication.AnimeDestinationsArgs.RELEASE_ID_ARG
+import com.example.myapplication.calendar_screen.CalendarScreen
+import com.example.myapplication.calendar_screen.CalendarViewModel
 import com.example.myapplication.data.ReleaseSource
 import com.example.myapplication.data.parse.dreamcast.DreamCastReleaseElement
 import com.example.myapplication.data.parse.dreamcast.mapToRelease
@@ -67,18 +71,12 @@ import com.example.myapplication.settings.SettingsViewModel
 import com.example.myapplication.watch.WatchScreen
 import com.example.myapplication.watch.WatchScreenViewModel
 
-sealed class Root(val route: String, val label: String, val icon: Int) {
-    data object Home : Root(RootGraphs.HOME_GRAPH, "Home", R.drawable.baseline_home_24)
-    data object Search : Root(RootGraphs.SEARCH_GRAPH, "Search", R.drawable.baseline_search_24)
-    data object GlobalSearch :
-        Root(
-            RootGraphs.GLOBAL_SEARCH_GRAPH,
-            "Global Search",
-            R.drawable.baseline_global_search_explore_24
-        )
-
-    data object History : Root(RootGraphs.HISTORY_GRAPH, "History", R.drawable.baseline_history_24)
-    data object Profile : Root(RootGraphs.PROFILE_GRAPH, "Profile", R.drawable.baseline_person_24)
+sealed class Root(val route: String, @param:StringRes val label: Int, val icon: Int) {
+    data object Home : Root(RootGraphs.HOME_GRAPH, R.string.nav_home, R.drawable.baseline_home_24)
+    data object Search : Root(RootGraphs.SEARCH_GRAPH, R.string.nav_search, R.drawable.baseline_search_24)
+    data object Calendar : Root(RootGraphs.CALENDAR_GRAPH, R.string.calendar_title, R.drawable.baseline_calendar_month_24)
+    data object History : Root(RootGraphs.HISTORY_GRAPH, R.string.nav_history, R.drawable.baseline_history_24)
+    data object Profile : Root(RootGraphs.PROFILE_GRAPH, R.string.nav_profile, R.drawable.baseline_person_24)
 }
 
 @Composable
@@ -94,7 +92,7 @@ fun AnimeAppNavGraph(
     PipCallBack: () -> Boolean,
     ConnectController: (onReady: (MediaController) -> Unit) -> Unit
 ) {
-    val items = listOf(Root.Home, Root.Search, Root.GlobalSearch, Root.History, Root.Profile)
+    val items = listOf(Root.Home, Root.Search, Root.Calendar, Root.History, Root.Profile)
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val selectedDest = currentBackStackEntry?.destination
     val currentRoute = selectedDest?.route
@@ -119,7 +117,7 @@ fun AnimeAppNavGraph(
                         icon = {
                             Icon(
                                 painterResource(item.icon),
-                                contentDescription = item.label
+                                contentDescription = stringResource(item.label)
                             )
                         },
                         alwaysShowLabel = false
@@ -140,12 +138,7 @@ fun AnimeAppNavGraph(
                 composable(MAIN_SCREEN_ROUTE) {
                     val viewModel: MainViewModel = viewModel(factory = viewModelFactory)
                     ListScreen(
-                        PaddingValues(
-                            16.dp,
-                            innerPadding.calculateTopPadding(),
-                            16.dp,
-                            innerPadding.calculateBottomPadding()
-                        ),
+                        innerPadding,
                         viewModel,
                         { navActions.navigateToRelease(it) },
                         { navActions.navigateToDreamCastRelease(it) },
@@ -176,18 +169,11 @@ fun AnimeAppNavGraph(
                     val viewModel: SearchScreenViewModel = viewModel(factory = viewModelFactory)
                     val genre = entry.arguments?.getString(GENRE_ID_ARG)
                     SearchScreen(
-                        PaddingValues(
-                            16.dp,
-                            innerPadding.calculateTopPadding(),
-                            16.dp,
-                            innerPadding.calculateBottomPadding()
-                        ),
-                        viewModel,
-                        navController,
-                        genre ?: "",
-                        onItemClick = {
-                            navActions.navigateToRelease(it)
-                        }
+                        innerPadding = innerPadding,
+                        viewModel = viewModel,
+                        genreId = genre?.toIntOrNull(),
+                        onItemClick = navActions::navigateToRelease,
+                        onDreamCastItemClick = navActions::navigateToDreamCastRelease
                     )
                 }
 
@@ -201,20 +187,13 @@ fun AnimeAppNavGraph(
             }
 
             navigation(
-                startDestination = GLOBAL_SEARCH_SCREEN_ROUTE,
-                route = RootGraphs.GLOBAL_SEARCH_GRAPH
+                startDestination = CALENDAR_SCREEN_ROUTE,
+                route = RootGraphs.CALENDAR_GRAPH
             ) {
-                composable(GLOBAL_SEARCH_SCREEN_ROUTE) {
-                    //todo сделать глобальный поиск по всем релизам на шикимори
+                composable(CALENDAR_SCREEN_ROUTE) {
+                    val viewModel: CalendarViewModel = viewModel(factory = viewModelFactory)
+                    CalendarScreen(innerPadding, viewModel)
                 }
-
-                releaseDetailsRoutes(
-                    rootGraph = RootGraphs.GLOBAL_SEARCH_GRAPH,
-                    innerPadding = innerPadding,
-                    viewModelFactory = viewModelFactory,
-                    navActions = navActions,
-                    navController = navController
-                )
             }
 
             navigation(

@@ -16,11 +16,11 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
-import java.net.URL
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 
@@ -56,8 +56,11 @@ class DreamCastRepositoryImpl : DreamCastRepository {
 
     private suspend fun fetchReleasesBySearch(searchString: String, pageNumber: Int): List<DreamCastReleaseElement> =
         withContext(Dispatchers.IO) {
-            val url = "https://dreamerscast.com/?search=$searchString&pageNumber=$pageNumber"
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            val url = "https://dreamerscast.com/".toHttpUrl().newBuilder()
+                .addQueryParameter("search", searchString)
+                .addQueryParameter("pageNumber", pageNumber.toString())
+                .build()
+            val conn = (url.toUrl().openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 setRequestProperty("User-Agent", "Mozilla/5.0 (Kotlin client)")
                 setRequestProperty("Accept-Language", "ru")

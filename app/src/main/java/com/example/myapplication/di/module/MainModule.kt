@@ -7,6 +7,8 @@ import com.example.myapplication.data.db.video.VideoDao
 import com.example.myapplication.data.db.watch_list.WatchListDao
 import com.example.myapplication.data.network.Api
 import com.example.myapplication.data.network.NetworkModule
+import com.example.myapplication.repository.calendar.CalendarRepository
+import com.example.myapplication.repository.calendar.ShikimoriCalendarRepository
 import com.example.myapplication.repository.dreamcast.DreamCastRepository
 import com.example.myapplication.repository.dreamcast.DreamCastRepositoryImpl
 import com.example.myapplication.repository.favorite.FavoriteRepository
@@ -23,6 +25,11 @@ import javax.inject.Singleton
 
 @Module(includes = [ViewModelModule::class, NetworkModule::class, DataBaseModule::class])
 class MainModule {
+
+    @Singleton
+    @Provides
+    fun provideCalendarRepository(repository: ShikimoriCalendarRepository): CalendarRepository =
+        repository
 
     @Singleton
     @Provides

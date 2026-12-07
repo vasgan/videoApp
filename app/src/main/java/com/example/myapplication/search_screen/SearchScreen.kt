@@ -7,103 +7,131 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import com.example.myapplication.ui.ReleaseElementView
 import com.example.myapplication.R
+import com.example.myapplication.data.ReleaseSource
+import com.example.myapplication.data.network.Error
+import com.example.myapplication.data.network.NetworkResponseWrapper
+import com.example.myapplication.data.network.Success
+import com.example.myapplication.data.parse.dreamcast.DreamCastReleaseElement
+import com.example.myapplication.ui.EmptyState
+import com.example.myapplication.ui.ReleaseElementView
+import com.example.myapplication.ui.ReleaseElementViewDreamCast
+import com.example.myapplication.ui.ReleaseSourcePager
 
 @Composable
 fun SearchScreen(
     innerPadding: PaddingValues,
     viewModel: SearchScreenViewModel,
-    nav: NavController,
-    genresId: String,
-    onItemClick: (String) -> Unit
+    genreId: Int?,
+    onItemClick: (String) -> Unit,
+    onDreamCastItemClick: (DreamCastReleaseElement) -> Unit
 ) {
-    val genreIds = mutableListOf<Int>()
+    val pagerState = rememberPagerState(pageCount = { ReleaseSource.items.size })
+    val focusManager = LocalFocusManager.current
+    val query by viewModel.query.collectAsState()
+    val selectedSource = ReleaseSource.items[pagerState.settledPage]
 
-    if (genresId.toIntOrNull() != null) {
-        genreIds.add(genresId.toInt())
-        viewModel.getFilterReleases(genreIds)
+    LaunchedEffect(viewModel, selectedSource, genreId) {
+        viewModel.selectSource(selectedSource, genreId)
     }
-    val items by viewModel.uiState.collectAsState()
-    LazyColumn(
-        modifier = Modifier
-            .padding(innerPadding)
-            .fillMaxSize()
-    ) {
-        item {
-            var text by remember { mutableStateOf("") }
+    LaunchedEffect(selectedSource) {
+        focusManager.clearFocus()
+    }
+
+    ReleaseSourcePager(
+        modifier = Modifier.padding(innerPadding),
+        pagerState = pagerState,
+        header = {
             OutlinedTextField(
-                value = text,
-                onValueChange = {
-                    text = it
-                    viewModel.searchWithFilter(it)
-                },
+                value = query,
+                onValueChange = viewModel::updateQuery,
                 placeholder = { Text(stringResource(R.string.enter_name)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 modifier = Modifier
-                    .padding(top = 16.dp, bottom = 16.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
                     .fillMaxWidth()
             )
+        },
+        aniliberty = {
+            val state by viewModel.aniliberty.collectAsState()
+            val search = query.trim()
+            val initialPrompt = when {
+                canSearchAniliberty(search, genreId) -> null
+                search.isEmpty() -> stringResource(R.string.search_enter_title)
+                else -> stringResource(R.string.search_min_query_length, ANILIBERTY_MIN_QUERY_LENGTH)
+            }
+            ReleaseSearchPage(state.takeIf { it.query == query }?.response, initialPrompt) { release ->
+                ReleaseElementView(release, onItemClick)
+            }
+        },
+        dreamCast = {
+            val state by viewModel.dreamCast.collectAsState()
+            val initialPrompt = if (query.isBlank()) stringResource(R.string.search_enter_title) else null
+            ReleaseSearchPage(state.takeIf { it.query == query }?.response, initialPrompt) { release ->
+                ReleaseElementViewDreamCast(release) { onDreamCastItemClick(release) }
+            }
         }
-        when (val currentItems = items) {
-            is UISearchAl.CompleteUISearchAl -> {
-                currentItems.releases?.let { releses ->
-                    if (releses.isEmpty()) {
-                        item {
-                            Text(
-                                modifier = Modifier
-                                    .padding(16.dp)
-                                    .fillMaxWidth(),
-                                text = stringResource(R.string.nothing_found)
-                            )
-                        }
-                    } else
-                        items(releses.size) { item ->
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(top = 8.dp, bottom = 8.dp)
-                            ) {
-                                ReleaseElementView(releses[item], onItemClick)
+    )
+}
+
+@Composable
+private fun <T> ReleaseSearchPage(
+    response: NetworkResponseWrapper<List<T>?>?,
+    initialPrompt: String?,
+    releaseCard: @Composable (T) -> Unit
+) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        when {
+            response is Success -> {
+                val releases = response.data.orEmpty()
+                if (releases.isEmpty()) {
+                    EmptyState(
+                        title = stringResource(R.string.nothing_found),
+                        subtitle = stringResource(R.string.search_nothing_found_hint),
+                        icon = painterResource(R.drawable.baseline_search_off_24)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(vertical = 8.dp)
+                    ) {
+                        items(releases) { release ->
+                            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                releaseCard(release)
                             }
                         }
-                }
-            }
-
-            is UISearchAl.ErrorUISearchAl -> {
-
-            }
-
-            is UISearchAl.LoadingUISearchAl -> {
-                item {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(40.dp),
-                            strokeWidth = 4.dp
-                        )
                     }
                 }
             }
-
-            null -> {
-
+            response is Error -> Text(stringResource(R.string.loading_error), Modifier.padding(16.dp))
+            response == null && initialPrompt != null -> EmptyState(
+                title = initialPrompt,
+                icon = painterResource(R.drawable.baseline_search_24)
+            )
+            else -> {
+                Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(40.dp), strokeWidth = 4.dp)
+                }
             }
         }
     }

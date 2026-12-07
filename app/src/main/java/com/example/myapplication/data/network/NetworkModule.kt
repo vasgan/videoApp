@@ -1,5 +1,7 @@
 package com.example.myapplication.data.network
 
+import com.example.myapplication.data.network.shikimori.SHIKIMORI_BASE_URL
+import com.example.myapplication.data.network.shikimori.ShikimoriApi
 import dagger.Module
 import dagger.Provides
 import okhttp3.Interceptor
@@ -43,4 +45,12 @@ class NetworkModule {
     @Singleton
     fun provideApiService(retrofit: Retrofit): Api =
         retrofit.create(Api::class.java)
+
+    @Provides
+    @Singleton
+    fun provideShikimoriApi(retrofit: Retrofit): ShikimoriApi =
+        retrofit.newBuilder()
+            .baseUrl(SHIKIMORI_BASE_URL)
+            .build()
+            .create(ShikimoriApi::class.java)
 }

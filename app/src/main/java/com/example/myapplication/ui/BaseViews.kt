@@ -60,6 +60,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.myapplication.R
 import com.google.accompanist.placeholder.PlaceholderHighlight
@@ -67,13 +68,20 @@ import com.google.accompanist.placeholder.material.placeholder
 import com.google.accompanist.placeholder.material.shimmer
 
 @Composable
-fun ShimmerImage(url: String, modifier: Modifier = Modifier, scale: ContentScale, rounded: Int) {
+fun ShimmerImage(
+    url: String,
+    modifier: Modifier = Modifier,
+    scale: ContentScale,
+    rounded: Int,
+    diskCachePolicy: CachePolicy = CachePolicy.ENABLED
+) {
     var isLoading by remember { mutableStateOf(true) }
 
     SubcomposeAsyncImage(
         contentScale = scale,
         model = ImageRequest.Builder(LocalContext.current)
             .data(url)
+            .diskCachePolicy(diskCachePolicy)
             .crossfade(true)
             .listener(
                 onSuccess = { _, _ ->
@@ -153,6 +161,7 @@ fun CustomSlider(
         stiffness = Spring.StiffnessMediumLow,  // плавно
         dampingRatio = Spring.DampingRatioNoBouncy
     ),
+    onInteractionFinished: () -> Unit = {},
 ) {
     //Локальный перевод ДП в пиксели
     val density = LocalDensity.current
@@ -189,20 +198,25 @@ fun CustomSlider(
     val gestures = if (enabled) Modifier.pointerInput(valueRange) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            draggingValue = pxToValue(down.position.x)
-            draggingValue?.let {
-                onPreviewChange(it)
-            }
+            var gestureValue = pxToValue(down.position.x)
+            draggingValue = gestureValue
+            var completed = false
+            try {
+                onPreviewChange(gestureValue)
 
-            horizontalDrag(down.id) { change ->
-                change.consume()
-                val v = pxToValue(change.position.x)
-                draggingValue = v
-                onPreviewChange(v)
+                completed = horizontalDrag(down.id) { change ->
+                    change.consume()
+                    gestureValue = pxToValue(change.position.x)
+                    draggingValue = gestureValue
+                    onPreviewChange(gestureValue)
+                }
+                if (completed) {
+                    onCommitChange(gestureValue)
+                }
+            } finally {
+                if (!completed) draggingValue = null
+                onInteractionFinished()
             }
-
-            // коммитим, но оставляем draggingValue до прихода внешнего value
-            draggingValue?.let { onCommitChange(it) }
         }
     } else Modifier
 
