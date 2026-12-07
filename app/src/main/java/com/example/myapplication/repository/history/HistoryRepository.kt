@@ -1,6 +1,7 @@
 package com.example.myapplication.repository.history
 
 import com.example.myapplication.data.db.history.History
+import kotlinx.coroutines.flow.Flow
 
 interface HistoryRepository {
     suspend fun addToHistory(history: History)
@@ -11,5 +12,5 @@ interface HistoryRepository {
 
     suspend fun getLastALRelease(): History?
 
-    suspend fun getLastDCRelease(): History?
+    fun observeLastDCRelease(): Flow<History?>
 }

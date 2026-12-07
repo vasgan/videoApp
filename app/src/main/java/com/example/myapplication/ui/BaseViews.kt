@@ -281,12 +281,17 @@ fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-fun Activity.setFullscreen(enable: Boolean) {
+fun Activity.setFullscreen(enable: Boolean, showStatusBar: Boolean = false) {
     val controller = WindowInsetsControllerCompat(window, window.decorView)
     if (enable) {
-        controller.hide(WindowInsetsCompat.Type.systemBars())
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (showStatusBar) {
+            controller.hide(WindowInsetsCompat.Type.navigationBars())
+            controller.show(WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
     } else {
         controller.show(WindowInsetsCompat.Type.systemBars())
     }

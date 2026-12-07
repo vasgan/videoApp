@@ -2,7 +2,7 @@ package com.example.myapplication.watch
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +30,7 @@ import com.example.myapplication.data.ReleaseSource
 import com.example.myapplication.helpers.htmlToAnnotatedString
 import com.example.myapplication.ui.CenterScreenProgressIndicator
 import com.example.myapplication.ui.EmptyState
+import com.example.myapplication.ui.ReleaseSourceLogo
 import com.example.myapplication.ui.ShimmerImage
 import com.example.myapplication.ui.SimpleTopBar
 
@@ -79,20 +80,21 @@ fun WatchScreen(
 
                         else -> {
                             items(currentWatchListItems.size) { i ->
+                                val entry = currentWatchListItems[i]
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
                                             onItemClick(
-                                                currentWatchListItems[i].id,
-                                                currentWatchListItems[i].doubers,
-                                                currentWatchListItems[i].url
+                                                entry.id,
+                                                entry.doubers,
+                                                entry.url
                                             )
                                         }) {
                                     ShimmerImage(
                                         ReleaseSource.posterUrl(
-                                            currentWatchListItems[i].doubers,
-                                            currentWatchListItems[i].imageUrl
+                                            entry.doubers,
+                                            entry.imageUrl
                                         ),
                                         Modifier
                                             .width(120.dp)
@@ -101,15 +103,16 @@ fun WatchScreen(
                                             .fillMaxSize(),
                                         ContentScale.FillWidth, 8
                                     )
-                                    Text(
-                                        text = htmlToAnnotatedString(currentWatchListItems[i].name),
-                                        modifier = Modifier
-                                            .padding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)),
-                                        style = TextStyle(
-                                            fontSize = 16.sp,
-                                            lineHeight = 16.sp
+                                    Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
+                                        Text(
+                                            text = htmlToAnnotatedString(entry.name),
+                                            style = TextStyle(fontSize = 16.sp, lineHeight = 16.sp)
                                         )
-                                    )
+                                        ReleaseSourceLogo(
+                                            source = ReleaseSource.fromValue(entry.doubers),
+                                            modifier = Modifier.padding(vertical = 8.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

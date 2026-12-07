@@ -2,7 +2,9 @@ package com.example.myapplication
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -90,6 +92,7 @@ fun AnimeAppNavGraph(
     viewModelFactory: ViewModelProvider.Factory,
     isInPipMode: Boolean,
     PipCallBack: () -> Boolean,
+    onPipQuickSeekChanged: (Boolean) -> Unit,
     ConnectController: (onReady: (MediaController) -> Unit) -> Unit
 ) {
     val items = listOf(Root.Home, Root.Search, Root.Calendar, Root.History, Root.Profile)
@@ -280,7 +283,12 @@ fun AnimeAppNavGraph(
 
                 composable(SETTINGS_SCREEN_ROUTE) {
                     val viewModel: SettingsViewModel = viewModel(factory = viewModelFactory)
-                    SettingsScreen(viewModel) {
+                    SettingsScreen(
+                        viewModel = viewModel,
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                    ) {
                         navController.popBackStack()
                     }
                 }
@@ -314,6 +322,7 @@ fun AnimeAppNavGraph(
                                 navController.popBackStack()
                             },
                             PipCallback = PipCallBack,
+                            onPipQuickSeekChanged = onPipQuickSeekChanged,
                             ConnectController = ConnectController
                         )
                     }

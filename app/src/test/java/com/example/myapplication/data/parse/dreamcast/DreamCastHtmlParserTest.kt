@@ -6,15 +6,17 @@ import org.junit.Test
 
 class DreamCastHtmlParserTest {
     private val parser = DreamCastHtmlParser()
+    private val url = "https://dreamerscast.com/home/release/42-example"
 
     @Test
     fun `parses release metadata from fixture`() {
-        val release = parser.parseRelease(fixture("release.html"), "42")
+        val release = parser.parseRelease(fixture("release.html"), "42", url)
 
         assertEquals("42", release.id)
         assertEquals("Русское название", release.russian)
         assertEquals("Original title", release.original)
         assertEquals("https://cdn.example.test/cover.jpg", release.image)
+        assertEquals(url, release.url)
     }
 
     @Test
@@ -27,7 +29,7 @@ class DreamCastHtmlParserTest {
 
     @Test
     fun `returns empty fields for incomplete html`() {
-        val release = parser.parseRelease("<html></html>", "42")
+        val release = parser.parseRelease("<html></html>", "42", url)
         val details = parser.parseDescriptionAndSeries("<html>atob(\"not-base64\").split('||||')</html>")
 
         assertTrue(release.russian.isEmpty())

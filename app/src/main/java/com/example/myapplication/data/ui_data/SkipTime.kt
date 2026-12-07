@@ -7,4 +7,13 @@ import kotlinx.parcelize.Parcelize
 class SkipTime(
     val stop: Int,
     val end: Int,
-) : Parcelable
+) : Parcelable {
+    val isValid: Boolean
+        get() = stop >= 0 && end > stop
+
+    fun endPositionIfInside(positionMs: Long): Long? {
+        val startMs = stop * 1_000L
+        val endMs = end * 1_000L
+        return endMs.takeIf { isValid && positionMs >= startMs && positionMs < endMs }
+    }
+}

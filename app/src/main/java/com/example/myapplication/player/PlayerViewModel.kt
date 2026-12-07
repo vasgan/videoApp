@@ -3,11 +3,13 @@ package com.example.myapplication.player
 import android.annotation.SuppressLint
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myapplication.data.ReleaseSource
 import com.example.myapplication.data.db.history.History
 import com.example.myapplication.data.ui_data.Release
 import com.example.myapplication.repository.favorite.FavoriteRepository
 import com.example.myapplication.repository.history.HistoryRepository
 import com.example.myapplication.repository.video.ReleaseRepository
+import com.example.myapplication.settings.PlaybackSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,14 +21,23 @@ import javax.inject.Inject
 class PlayerViewModel @Inject constructor(
     private val repository: ReleaseRepository,
     private val favoriteRepository: FavoriteRepository,
-    private val historyRepository: HistoryRepository
+    private val historyRepository: HistoryRepository,
+    private val playbackSettings: PlaybackSettings
 ) : ViewModel() {
+    val preferredVideoQuality = playbackSettings.preferredVideoQuality
+    val autoPlayNextEpisode = playbackSettings.autoPlayNextEpisode
+    val autoSkipOpeningAndEnding = playbackSettings.autoSkipOpeningAndEnding
+
+    internal fun episodeStartPosition(positionMs: Long): Long {
+        return if (doubersVm == ReleaseSource.DreamCast.value && playbackSettings.autoSkipDreamCastIntro.value) {
+            positionMs.coerceAtLeast(DREAMCAST_INTRO_END_MS)
+        } else {
+            positionMs
+        }
+    }
+
     private val _controlsVisible = MutableStateFlow(true)
     val controlsVisible: StateFlow<Boolean> = _controlsVisible.asStateFlow()
-
-    private val _uiPLayerState: MutableStateFlow<PlayerState> =
-        MutableStateFlow(PlayerState.OnPlay())
-    val playerState: StateFlow<PlayerState> = _uiPLayerState.asStateFlow()
 
     private val _uiDraggingState: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val draggingState: StateFlow<Boolean> = _uiDraggingState.asStateFlow()
@@ -53,12 +64,6 @@ class PlayerViewModel @Inject constructor(
 
     private val _uiStateFavorite: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val favoriteUiState: StateFlow<Boolean> = _uiStateFavorite.asStateFlow()
-
-    private val _uiStateShowOpening: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    val uiStateShowOpening: StateFlow<Boolean> = _uiStateShowOpening.asStateFlow()
-
-    private val _uiStateShowEnding: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    val uiStateShowEnding: StateFlow<Boolean> = _uiStateShowEnding.asStateFlow()
 
     private val _uiStateHistoryPosition: MutableStateFlow<Long?> = MutableStateFlow( null)
     val uiStateHistoryPosition: StateFlow<Long?> = _uiStateHistoryPosition.asStateFlow()
@@ -101,6 +106,10 @@ class PlayerViewModel @Inject constructor(
         _controlsVisible.value = false
     }
 
+    fun showControls() {
+        _controlsVisible.value = true
+    }
+
     fun fastSpeed() {
         _uiStateSupportView.value = SupportView.OnSpeedX2()
     }
@@ -131,14 +140,6 @@ class PlayerViewModel @Inject constructor(
 
     fun draggingEnd() {
         _uiDraggingState.value = false
-    }
-
-    fun pauseClick() {
-        _uiPLayerState.value = PlayerState.OnPause()
-    }
-
-    fun playClick() {
-        _uiPLayerState.value = PlayerState.OnPlay()
     }
 
     fun onChangeEpisode(episodeNum: Int, position: Long) {
@@ -184,20 +185,18 @@ class PlayerViewModel @Inject constructor(
 
     fun changePosition(position: Long) {
         _uiStatePosition.value = position
-        val episode = uiStateRelease.value
-            ?.episodes
-            ?.getOrNull(uiStateEpisode.value)
+    }
 
-        if (episode?.opening?.stop?.let { position / 1000 > it } == true &&
-            episode.opening.end.let { position / 1000 < it }
-        ) _uiStateShowOpening.value = true else {
-            if (_uiStateShowOpening.value) _uiStateShowOpening.value = false
-        }
-
-        if (episode?.ending?.stop?.let { position / 1000 > it } == true &&
-            episode.ending.end.let { position / 1000 < it }
-        ) _uiStateShowEnding.value = true else {
-            if (_uiStateShowEnding.value) _uiStateShowEnding.value = false
+    internal fun skipSegmentAt(positionMs: Long): SkipSegment? {
+        val episodeIndex = uiStateEpisode.value
+        val episode = uiStateRelease.value?.episodes?.getOrNull(episodeIndex) ?: return null
+        val openingEnd = episode.opening.endPositionIfInside(positionMs)
+        val endingEnd = episode.ending.endPositionIfInside(positionMs)
+        return when {
+            openingEnd != null && (endingEnd == null || openingEnd >= endingEnd) ->
+                SkipSegment(episodeIndex, openingEnd, isOpening = true)
+            endingEnd != null -> SkipSegment(episodeIndex, endingEnd, isOpening = false)
+            else -> null
         }
     }
 
@@ -221,28 +220,31 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun getCurrentEpisodeParam(): CurrentEpisodeParam {
-        val url = uiStateRelease.value
+    internal fun getCurrentEpisodeParam(): CurrentEpisodeParam {
+        val episode = uiStateRelease.value
             ?.episodes
             ?.getOrNull(_uiStateEpisode.value)
-            ?.hls480
-            .orEmpty()
+        val sources = EpisodeVideoSources(
+            episode?.hls480.orEmpty(), episode?.hls720.orEmpty(), episode?.hls1080.orEmpty()
+        )
         var time = historiesRelease?.find { history -> history.episodeNumber == _uiStateEpisode.value }?.timeEnd
         if (time == null) time = 0L
-        return CurrentEpisodeParam(url, time)
+        return CurrentEpisodeParam(sources, time)
     }
 }
 
-data class CurrentEpisodeParam(
-    val url: String,
-    val timeStart: Long
+private const val DREAMCAST_INTRO_END_MS = 5_000L
+
+internal data class SkipSegment(
+    val episodeIndex: Int,
+    val endMs: Long,
+    val isOpening: Boolean
 )
 
-sealed class PlayerState {
-    class OnPause() : PlayerState()
-    class OnPlay() : PlayerState()
-}
-
+internal data class CurrentEpisodeParam(
+    val sources: EpisodeVideoSources,
+    val timeStart: Long
+)
 
 sealed class SupportView {
     class OnSpeedX2() : SupportView()

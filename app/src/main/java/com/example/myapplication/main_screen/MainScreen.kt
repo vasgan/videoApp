@@ -1,6 +1,7 @@
 package com.example.myapplication.main_screen
 
 import android.annotation.SuppressLint
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.example.myapplication.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.data.network.NetworkError
 import com.example.myapplication.data.db.history.History
@@ -63,10 +67,16 @@ fun ListScreen(
     val historyDreamCast by viewModel.uiStateDreamCastHistory.collectAsState()
     val itemsAniliberty by viewModel.uiState.collectAsState()
     val itemsDreamCast by viewModel.uiDreamCastState.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
         viewModel.continueWatchingEvents.collect { destination ->
             onContinueWatching(destination.episode, destination.release, destination.source)
+        }
+    }
+    LaunchedEffect(viewModel, context) {
+        viewModel.continueWatchingErrors.collect { error ->
+            Toast.makeText(context, error.titleRes(), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -190,14 +200,14 @@ private fun DreamCastPage(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            history?.let {
+                item {
+                    ShowHistory(it, onContinueWatchingClick)
+                }
+            }
             when (state) {
                 is CompleteLoadDreamCast,
                 is LoadingNextDC -> {
-                    history?.let {
-                        item {
-                            ShowHistory(it, onContinueWatchingClick)
-                        }
-                    }
                     state.releases?.let { list ->
                         items(list.size) { item ->
                             if (item > list.lastIndex - 3)
@@ -276,18 +286,17 @@ private fun NetworkError.titleRes(): Int {
     }
 }
 
-@SuppressLint("StringFormatInvalid")
 @Composable
 fun ShowHistory(history: History, onContinueWatchingClick: () -> Unit) {
+    val titleHtml = stringResource(R.string.your_stop, history.releaseName)
+    val title = remember(titleHtml) { AnnotatedString.fromHtml(titleHtml) }
+
     Column(
         modifier = Modifier
-            .padding(
-                start = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             .fillMaxWidth()
     ) {
-        Text(LocalContext.current.getString(R.string.your_stop, history.releaseName))
+        Text(text = title, modifier = Modifier.padding(vertical = 16.dp))
         FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = {
             onContinueWatchingClick()
         }) {

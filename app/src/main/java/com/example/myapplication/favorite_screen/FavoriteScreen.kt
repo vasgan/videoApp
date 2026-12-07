@@ -2,7 +2,7 @@ package com.example.myapplication.favorite_screen
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -29,6 +29,7 @@ import com.example.myapplication.data.ReleaseSource
 import com.example.myapplication.helpers.htmlToAnnotatedString
 import com.example.myapplication.ui.CenterScreenProgressIndicator
 import com.example.myapplication.ui.EmptyState
+import com.example.myapplication.ui.ReleaseSourceLogo
 import com.example.myapplication.ui.ShimmerImage
 import com.example.myapplication.ui.SimpleTopBar
 
@@ -78,11 +79,12 @@ fun FavoriteScreen(
 
                         else -> {
                             items(currentFavorite.size) { i ->
+                                val entry = currentFavorite[i]
                                 Row {
                                     ShimmerImage(
                                         ReleaseSource.posterUrl(
-                                            currentFavorite[i].doubers,
-                                            currentFavorite[i].imageUrl
+                                            entry.doubers,
+                                            entry.imageUrl
                                         ),
                                         Modifier
                                             .width(120.dp)
@@ -92,22 +94,26 @@ fun FavoriteScreen(
                                         ContentScale.FillWidth, 8
                                     )
 
-                                    Text(
-                                        text = htmlToAnnotatedString(currentFavorite[i].name),
+                                    Column(
                                         modifier = Modifier
                                             .clickable {
                                                 onItemClick(
-                                                    currentFavorite[i].id.toString(),
-                                                    currentFavorite[i].doubers,
-                                                    currentFavorite[i].url
+                                                    entry.id.toString(),
+                                                    entry.doubers,
+                                                    entry.url
                                                 )
                                             }
-                                            .padding(PaddingValues(0.dp, 16.dp, 16.dp, 16.dp)),
-                                        style = TextStyle(
-                                            fontSize = 16.sp,
-                                            lineHeight = 16.sp
+                                            .padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
+                                    ) {
+                                        Text(
+                                            text = htmlToAnnotatedString(entry.name),
+                                            style = TextStyle(fontSize = 16.sp, lineHeight = 16.sp)
                                         )
-                                    )
+                                        ReleaseSourceLogo(
+                                            source = ReleaseSource.fromValue(entry.doubers),
+                                            modifier = Modifier.padding(top = 8.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -1,5 +1,6 @@
 package com.example.myapplication.player
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,84 +10,82 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.myapplication.R
+import com.example.myapplication.data.ReleaseSource
 import com.example.myapplication.data.ui_data.Episode
 import com.example.myapplication.data.ui_data.Release
 import com.example.myapplication.ui.CustomSlider
 import com.example.myapplication.ui.theme.PlayerBackgroundTextColor
 import com.example.myapplication.ui.theme.PlayerColor
-import com.example.myapplication.ui.theme.TransparentColor
 
 @Composable
 fun ChangeQualityDialog(
-    episodes: List<Int>,
+    heights: List<Int>,
+    selectedHeight: Int?,
     dismissDialog: () -> Unit,
     changeQuality: (quality: Int) -> Unit
 ) {
-    var openDialog by remember { mutableStateOf(true) }
-    if (openDialog) {
-        Dialog(
-            onDismissRequest = {
-                openDialog = false
-                dismissDialog()
-            }) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                tonalElevation = 8.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
+    AlertDialog(
+        onDismissRequest = dismissDialog,
+        title = { Text(stringResource(R.string.video_quality)) },
+        text = {
+            if (heights.isEmpty()) {
+                Text(stringResource(R.string.video_quality_unavailable))
+            } else {
                 Column(
                     modifier = Modifier
-                        .padding(24.dp)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .verticalScroll(rememberScrollState())
+                        .selectableGroup()
                 ) {
-                    for (i in 0..episodes.size - 1) {
-                        Text(
-                            text = episodes[i].toString(),
-                            fontSize = 14.sp,
-                            maxLines = 3,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .clickable {
-                                    changeQuality(episodes[i])
-                                }
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                                .background(Color(0xFFE0E0E0))
-                                .padding(8.dp)
+                    heights.forEach { height ->
+                        val selected = height == selectedHeight
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.video_quality_height, height)) },
+                            leadingContent = { RadioButton(selected, onClick = null) },
+                            modifier = Modifier.selectable(selected, role = Role.RadioButton) {
+                                changeQuality(height)
+                            }
                         )
                     }
                 }
             }
+        },
+        confirmButton = {
+            TextButton(onClick = dismissDialog) { Text(stringResource(R.string.cancel)) }
         }
-    }
+    )
 }
 
 @Composable
@@ -138,10 +137,15 @@ fun ChooseEpisodeDialog(
     }
 }
 
+internal val PlayerControlsBackgroundColor = Color.Black.copy(alpha = 0.3f)
+
+private val releaseTitleLineBreaks = Regex("\\R")
+
 @Composable
 fun TopBarPlayer(
     modifier: Modifier,
     release: Release?,
+    releaseSource: ReleaseSource?,
     episode: Int,
     onBackClick: () -> Unit,
     translateToScreen: () -> Unit,
@@ -150,7 +154,7 @@ fun TopBarPlayer(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.3f)) // полупрозрачный фон
+            .background(PlayerControlsBackgroundColor)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -162,23 +166,39 @@ fun TopBarPlayer(
                     tint = PlayerColor
                 )
             }
-            IconButton(onClick = { }) {
-                Icon(
-                    painter = painterResource(R.drawable.baseline_arrow_back_24),
-                    contentDescription = "",
-                    tint = TransparentColor
+            when (releaseSource) {
+                ReleaseSource.Aniliberty -> Image(
+                    painter = painterResource(R.drawable.player_logo_aniliberty),
+                    contentDescription = "AniLiberty",
+                    modifier = Modifier.padding(end = 8.dp).size(24.dp)
                 )
+                ReleaseSource.DreamCast -> Image(
+                    painter = painterResource(R.drawable.player_logo_dream_cast),
+                    contentDescription = "Dream Cast",
+                    modifier = Modifier.padding(end = 8.dp).size(width = 52.dp, height = 28.dp)
+                )
+                null -> Unit
             }
             Column(
                 modifier = Modifier
                     .weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val releaseTitle = remember(release.name) {
+                    val htmlTitle = AnnotatedString.fromHtml(release.name)
+                    buildAnnotatedString {
+                        // Keep inline style offsets while replacing hard line breaks.
+                        append(releaseTitleLineBreaks.replace(htmlTitle.text) { " ".repeat(it.value.length) })
+                        htmlTitle.spanStyles.forEach { addStyle(it.item, it.start, it.end) }
+                    }
+                }
                 Text(
-                    text = release.name,
+                    text = releaseTitle,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 val name = stringResource(
                     R.string.series,
@@ -215,7 +235,7 @@ fun TopBarPlayer(
 
 @Composable
 fun PlayerControls(
-    playerState: PlayerState,
+    isPlaybackRequested: Boolean,
     seekBack: () -> Unit,
     playerPause: () -> Unit,
     playerPlay: () -> Unit,
@@ -247,14 +267,14 @@ fun PlayerControls(
                         shape = CircleShape
                     ), onClick = {
 
-                    if (playerState is PlayerState.OnPlay) {
+                    if (isPlaybackRequested) {
                         playerPause()
                     } else {
                         playerPlay()
                     }
                 }) {
                 Icon(
-                    painter = if (playerState is PlayerState.OnPlay) painterResource(R.drawable.baseline_pause_24)
+                    painter = if (isPlaybackRequested) painterResource(R.drawable.baseline_pause_24)
                     else painterResource(
                         R.drawable.baseline_play_arrow_24
                     ),

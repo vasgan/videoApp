@@ -34,6 +34,6 @@ interface HistoryDao {
     suspend fun getLatestEpisodesByRelease(): List<History>
 
     @Query("SELECT * FROM history WHERE doubers = :source ORDER BY dateUpdate DESC LIMIT 1")
-    suspend fun getLastHistoryForSource(source: String): History?
+    fun observeLastHistoryForSource(source: String): Flow<History?>
 }
 

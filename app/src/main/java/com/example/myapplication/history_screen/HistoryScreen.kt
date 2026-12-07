@@ -31,6 +31,7 @@ import com.example.myapplication.data.ReleaseSource
 import com.example.myapplication.helpers.htmlToAnnotatedString
 import com.example.myapplication.ui.CenterScreenProgressIndicator
 import com.example.myapplication.ui.EmptyState
+import com.example.myapplication.ui.ReleaseSourceLogo
 import com.example.myapplication.ui.ShimmerImage
 import com.example.myapplication.ui.SimpleTopBar
 
@@ -81,20 +82,21 @@ fun HistoryScreen(
 
                         else -> {
                             items(currentHistory.size) { i ->
+                                val entry = currentHistory[i]
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
                                             onItemClick(
-                                                currentHistory[i].releaseId.toString(),
-                                                currentHistory[i].doubers,
-                                                currentHistory[i].url
+                                                entry.releaseId.toString(),
+                                                entry.doubers,
+                                                entry.url
                                             )
                                         }) {
                                     ShimmerImage(
                                         ReleaseSource.posterUrl(
-                                            currentHistory[i].doubers,
-                                            currentHistory[i].imageUrl
+                                            entry.doubers,
+                                            entry.imageUrl
                                         ),
                                         Modifier
                                             .width(120.dp)
@@ -105,7 +107,7 @@ fun HistoryScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = htmlToAnnotatedString(currentHistory[i].releaseName),
+                                            text = htmlToAnnotatedString(entry.releaseName),
                                             modifier = Modifier
                                                 .padding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)),
                                             style = TextStyle(
@@ -115,7 +117,7 @@ fun HistoryScreen(
                                         )
                                         Text(
                                             text = stringResource(
-                                                R.string.you_stop, currentHistory[i].episodeNumber + 1
+                                                R.string.you_stop, entry.episodeNumber + 1
                                             ),
                                             modifier = Modifier
                                                 .padding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)),
@@ -123,6 +125,10 @@ fun HistoryScreen(
                                                 fontSize = 16.sp,
                                                 lineHeight = 16.sp
                                             )
+                                        )
+                                        ReleaseSourceLogo(
+                                            source = ReleaseSource.fromValue(entry.doubers),
+                                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
                                         )
                                     }
                                 }

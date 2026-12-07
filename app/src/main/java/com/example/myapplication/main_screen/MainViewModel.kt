@@ -1,5 +1,6 @@
 package com.example.myapplication.main_screen
 
+import androidx.core.text.HtmlCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.data.db.history.History
@@ -17,14 +18,19 @@ import com.example.myapplication.data.parse.dreamcast.mapToRelease
 import com.example.myapplication.repository.dreamcast.DreamCastRepository
 import com.example.myapplication.repository.history.HistoryRepository
 import com.example.myapplication.repository.video.ReleaseRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -41,14 +47,18 @@ class MainViewModel @Inject constructor(
     private val _uiStateLoadHistory: MutableStateFlow<History?> = MutableStateFlow(null)
     val uiStateHistory: StateFlow<History?> = _uiStateLoadHistory.asStateFlow()
 
-    private val _uiStateDreamCastHistory: MutableStateFlow<History?> = MutableStateFlow(null)
-    val uiStateDreamCastHistory: StateFlow<History?> = _uiStateDreamCastHistory.asStateFlow()
+    val uiStateDreamCastHistory = historyRepository.observeLastDCRelease()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _continueWatchingEvents = MutableSharedFlow<ContinueWatchingDestination>()
     val continueWatchingEvents: SharedFlow<ContinueWatchingDestination> = _continueWatchingEvents
 
+    private val _continueWatchingErrors = MutableSharedFlow<NetworkError>()
+    val continueWatchingErrors = _continueWatchingErrors.asSharedFlow()
+
     private var loadAniLiberty: Job? = null
     private var loadDreamCast: Job? = null
+    private var resumeDreamCast: Job? = null
     private var pageAl = 1
     private var pageDC = 1
 
@@ -56,18 +66,11 @@ class MainViewModel @Inject constructor(
         getAnilibertyLastReleases()
         getDreamCastReleases()
         loadHistory()
-        loadDreamCastHistory()
     }
 
     fun loadHistory() {
         viewModelScope.launch {
             _uiStateLoadHistory.value = historyRepository.getLastALRelease()
-        }
-    }
-
-    fun loadDreamCastHistory() {
-        viewModelScope.launch {
-            _uiStateDreamCastHistory.value = historyRepository.getLastDCRelease()
         }
     }
 
@@ -97,27 +100,51 @@ class MainViewModel @Inject constructor(
     }
 
     fun continueWatchingDreamCast() {
-        val history = _uiStateDreamCastHistory.value ?: return
-        val url = history.url ?: return
+        val history = uiStateDreamCastHistory.value ?: return
+        if (resumeDreamCast?.isActive == true) return
 
-        viewModelScope.launch {
-            val dreamCastRelease = dreamCastRepository.getReleaseById(
-                urlRelease = url,
-                id = history.releaseId.toString()
-            )
-            val series = dreamCastRepository.getVideoUrls(url)
-            val release = mapToRelease(series, dreamCastRelease)
-            val episode = history.episodeNumber
-
-            if (episode in release.episodes.indices) {
+        resumeDreamCast = viewModelScope.launch {
+            try {
+                val release = resolveDreamCastRelease(history)
+                val series = dreamCastRepository.getVideoUrls(release.url)
+                val episode = history.episodeNumber
+                check(episode in series.series.indices) { "Saved DreamCast episode is unavailable" }
                 _continueWatchingEvents.emit(
                     ContinueWatchingDestination(
                         episode = episode,
-                        release = release,
+                        release = mapToRelease(series, release),
                         source = ReleaseSource.DreamCast.value
                     )
                 )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _continueWatchingErrors.emit(NetworkError.fromThrowable(error))
             }
+        }
+    }
+
+    private suspend fun resolveDreamCastRelease(history: History): DreamCastReleaseElement {
+        val id = history.releaseId.toString()
+        val savedUrl = history.url?.takeIf { it.isNotBlank() }
+            ?: historyRepository.getHistoryRelease(history.releaseId, ReleaseSource.DreamCast.value)
+                ?.firstNotNullOfOrNull { entry -> entry.url?.takeIf { it.isNotBlank() } }
+        if (savedUrl != null) return dreamCastRepository.getReleaseById(savedUrl, id)
+
+        _uiStateDreamCast.value?.releases
+            ?.firstOrNull { it.id == id && it.url.isNotBlank() }
+            ?.let { return it }
+
+        val title = HtmlCompat.fromHtml(history.releaseName, HtmlCompat.FROM_HTML_MODE_COMPACT)
+            .toString().trim()
+        check(title.isNotEmpty()) { "Saved DreamCast title is empty" }
+        val result = dreamCastRepository.searchOnDreamCast(search = title).first { it !is Loading }
+        return when (result) {
+            is Success -> checkNotNull(result.data.firstOrNull { it.id == id && it.url.isNotBlank() }) {
+                "Saved DreamCast release was not found"
+            }
+            is Error -> error(result.error)
+            is Loading -> error("DreamCast search did not finish")
         }
     }
 
@@ -129,7 +156,6 @@ class MainViewModel @Inject constructor(
 
     fun refreshDreamCast() {
         getDreamCastReleases()
-        loadDreamCastHistory()
     }
 
     fun scrollEndDC() {

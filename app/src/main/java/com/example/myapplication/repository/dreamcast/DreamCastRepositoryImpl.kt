@@ -85,7 +85,7 @@ class DreamCastRepositoryImpl : DreamCastRepository {
 
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                htmlParser.parseRelease(resp.body.string(), id)
+                htmlParser.parseRelease(resp.body.string(), id, resp.request.url.toString())
             }
         }
     }

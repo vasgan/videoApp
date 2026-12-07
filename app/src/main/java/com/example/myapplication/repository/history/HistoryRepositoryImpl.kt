@@ -3,6 +3,7 @@ package com.example.myapplication.repository.history
 import com.example.myapplication.data.db.history.History
 import com.example.myapplication.data.ReleaseSource
 import com.example.myapplication.data.db.history.HistoryDao
+import kotlinx.coroutines.flow.first
 
 class HistoryRepositoryImpl (val historyDb: HistoryDao) : HistoryRepository {
 
@@ -20,10 +21,9 @@ class HistoryRepositoryImpl (val historyDb: HistoryDao) : HistoryRepository {
     }
 
     override suspend fun getLastALRelease(): History? {
-        return historyDb.getLastHistoryForSource(ReleaseSource.Aniliberty.value)
+        return historyDb.observeLastHistoryForSource(ReleaseSource.Aniliberty.value).first()
     }
 
-    override suspend fun getLastDCRelease(): History? {
-        return historyDb.getLastHistoryForSource(ReleaseSource.DreamCast.value)
-    }
+    override fun observeLastDCRelease() =
+        historyDb.observeLastHistoryForSource(ReleaseSource.DreamCast.value)
 }

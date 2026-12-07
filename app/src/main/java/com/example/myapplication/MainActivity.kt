@@ -5,21 +5,27 @@ import android.app.PictureInPictureParams
 import android.app.RemoteAction
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.util.Rational
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 import com.example.myapplication.player.pip.PipActionReceiver
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import com.google.common.util.concurrent.ListenableFuture
@@ -34,6 +40,11 @@ class MainActivity : FragmentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controllerListener: Player.Listener? = null
     private var isInPipMode by mutableStateOf(false)
+    private var isPlayerDestination = false
+    private var replacePreviousWithQuickSeek = false
+    private val supportsPip by lazy {
+        packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,13 +52,25 @@ class MainActivity : FragmentActivity() {
         isInPipMode = isInPictureInPictureMode
         enableEdgeToEdge()
         setContent {
+            val navController = rememberNavController()
+            DisposableEffect(navController) {
+                val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+                    isPlayerDestination = destination.route == AnimeDestinations.PLAYER_SCREEN_ROUTE
+                    if (!isPlayerDestination) replacePreviousWithQuickSeek = false
+                    updatePipParams()
+                }
+                navController.addOnDestinationChangedListener(listener)
+                onDispose { navController.removeOnDestinationChangedListener(listener) }
+            }
             MyApplicationTheme {
                 AnimeAppNavGraph(
+                    navController = navController,
                     viewModelFactory = viewModelFactory,
                     isInPipMode = isInPipMode,
                     PipCallBack = {
                         enterPip()
                     },
+                    onPipQuickSeekChanged = ::updatePipQuickSeek,
                     ConnectController = { onReady ->
                         connectController(onReady)
                     })
@@ -79,14 +102,23 @@ class MainActivity : FragmentActivity() {
             }
             controller = ctrl
             installControllerListener(ctrl)
+            updatePipParams()
             onReady(ctrl)
         }, MoreExecutors.directExecutor())
     }
 
     private fun installControllerListener(mediaController: MediaController) {
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isInPipMode) updatePipParams(isPlaying)
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_DEVICE_INFO_CHANGED
+                    )
+                ) {
+                    updatePipParams()
+                }
             }
         }
         controllerListener = listener
@@ -99,28 +131,54 @@ class MainActivity : FragmentActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         isInPipMode = isInPictureInPictureMode
-        if (isInPictureInPictureMode) updatePipParams(controller?.isPlaying == true)
+        updatePipParams()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && canAutoEnterPip()) {
+            enterPip()
+        }
     }
 
     private fun enterPip(): Boolean {
         val mediaController = controller ?: return false
-        if (isInPipMode || isFinishing || isDestroyed || mediaController.currentMediaItem == null) {
+        if (!supportsPip || isInPictureInPictureMode || isFinishing || isDestroyed ||
+            mediaController.currentMediaItem == null
+        ) {
             return false
         }
         return enterPictureInPictureMode(createPipParams(mediaController.isPlaying))
     }
 
-    private fun updatePipParams(isPlaying: Boolean) {
-        if (isInPipMode && !isFinishing && !isDestroyed) {
-            setPictureInPictureParams(createPipParams(isPlaying))
+    private fun canAutoEnterPip(): Boolean {
+        val mediaController = controller ?: return false
+        return isPlayerDestination && mediaController.currentMediaItem != null &&
+            mediaController.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_LOCAL
+    }
+
+    private fun updatePipParams() {
+        if (supportsPip && !isFinishing && !isDestroyed &&
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || isInPipMode)
+        ) {
+            setPictureInPictureParams(createPipParams(controller?.isPlaying == true))
         }
     }
 
+    private fun updatePipQuickSeek(replacePrevious: Boolean) {
+        if (!isPlayerDestination || replacePreviousWithQuickSeek == replacePrevious) return
+        replacePreviousWithQuickSeek = replacePrevious
+        updatePipParams()
+    }
+
     private fun createPipParams(isPlaying: Boolean): PictureInPictureParams {
-        return PictureInPictureParams.Builder()
+        val builder = PictureInPictureParams.Builder()
             .setAspectRatio(Rational(16, 9))
             .setActions(buildPipActions(isPlaying))
-            .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(canAutoEnterPip())
+        }
+        return builder.build()
     }
 
     private fun buildPipActions(isPlaying: Boolean): List<RemoteAction> {
@@ -130,22 +188,39 @@ class MainActivity : FragmentActivity() {
         } else {
             androidx.media3.session.R.drawable.media3_icon_play
         }
-        return listOf(
-            pipAction(
-                androidx.media3.session.R.drawable.media3_icon_previous,
-                "Previous episode",
-                ACTION_PIP_PREV,
-                REQUEST_CODE_PREV
-            ),
-            pipAction(icon, title, ACTION_PIP_PLAY_PAUSE, REQUEST_CODE_PLAY_PAUSE),
-            pipAction(
-                androidx.media3.session.R.drawable.media3_icon_next,
-                "Next episode",
-                ACTION_PIP_NEXT,
-                REQUEST_CODE_NEXT
-            ),
-        )
+        val hasRoomForFourthAction = maxNumPictureInPictureActions >= 4
+        return buildList {
+            if (!hasRoomForFourthAction && replacePreviousWithQuickSeek) {
+                add(pipQuickSeekAction())
+            } else {
+                add(
+                    pipAction(
+                        androidx.media3.session.R.drawable.media3_icon_previous,
+                        "Previous episode",
+                        ACTION_PIP_PREV,
+                        REQUEST_CODE_PREV
+                    )
+                )
+            }
+            add(pipAction(icon, title, ACTION_PIP_PLAY_PAUSE, REQUEST_CODE_PLAY_PAUSE))
+            add(
+                pipAction(
+                    androidx.media3.session.R.drawable.media3_icon_next,
+                    "Next episode",
+                    ACTION_PIP_NEXT,
+                    REQUEST_CODE_NEXT
+                )
+            )
+            if (hasRoomForFourthAction) add(pipQuickSeekAction())
+        }
     }
+
+    private fun pipQuickSeekAction() = pipAction(
+        R.drawable.player_fast_forward_24,
+        getString(R.string.seek_forward_90_seconds),
+        ACTION_PIP_SEEK_FORWARD,
+        REQUEST_CODE_SEEK_FORWARD
+    )
 
     private fun pipAction(iconRes: Int, title: String, action: String, requestCode: Int): RemoteAction {
         val intent = Intent(this, PipActionReceiver::class.java).setAction(action)
@@ -173,9 +248,11 @@ class MainActivity : FragmentActivity() {
         const val ACTION_PIP_PLAY_PAUSE = "pip.PLAY_PAUSE"
         const val ACTION_PIP_NEXT = "pip.NEXT"
         const val ACTION_PIP_PREV = "pip.PREV"
+        const val ACTION_PIP_SEEK_FORWARD = "pip.SEEK_FORWARD"
         private const val REQUEST_CODE_PLAY_PAUSE = 1
         private const val REQUEST_CODE_PREV = 2
         private const val REQUEST_CODE_NEXT = 3
+        private const val REQUEST_CODE_SEEK_FORWARD = 4
         private const val TAG = "MainActivity"
     }
 }

@@ -5,7 +5,7 @@ import java.util.Base64
 /** Parses the small subset of DreamCast HTML that the app needs. */
 class DreamCastHtmlParser {
 
-    fun parseRelease(html: String, id: String): DreamCastReleaseElement {
+    fun parseRelease(html: String, id: String, url: String): DreamCastReleaseElement {
         val image = html.valueBetween("property=\"og:image\" content=\"", "\"")
             .orEmpty()
         val releaseSection = html.substringAfter("postInfo", html)
@@ -32,7 +32,7 @@ class DreamCastHtmlParser {
             dubbers = "",
             timers = "",
             user = "",
-            url = "",
+            url = url,
             views = "",
             rating = "",
             date = "",
