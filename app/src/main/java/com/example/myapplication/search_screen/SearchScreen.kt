@@ -2,6 +2,7 @@ package com.example.myapplication.search_screen
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import com.example.myapplication.withoutBottom
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,7 +58,7 @@ fun SearchScreen(
     }
 
     ReleaseSourcePager(
-        modifier = Modifier.padding(innerPadding),
+        modifier = Modifier.padding(innerPadding.withoutBottom()),
         pagerState = pagerState,
         header = {
             OutlinedTextField(
@@ -80,14 +81,14 @@ fun SearchScreen(
                 search.isEmpty() -> stringResource(R.string.search_enter_title)
                 else -> stringResource(R.string.search_min_query_length, ANILIBERTY_MIN_QUERY_LENGTH)
             }
-            ReleaseSearchPage(state.takeIf { it.query == query }?.response, initialPrompt) { release ->
+            ReleaseSearchPage(state.takeIf { it.query == query }?.response, initialPrompt, innerPadding) { release ->
                 ReleaseElementView(release, onItemClick)
             }
         },
         dreamCast = {
             val state by viewModel.dreamCast.collectAsState()
             val initialPrompt = if (query.isBlank()) stringResource(R.string.search_enter_title) else null
-            ReleaseSearchPage(state.takeIf { it.query == query }?.response, initialPrompt) { release ->
+            ReleaseSearchPage(state.takeIf { it.query == query }?.response, initialPrompt, innerPadding) { release ->
                 ReleaseElementViewDreamCast(release) { onDreamCastItemClick(release) }
             }
         }
@@ -98,6 +99,7 @@ fun SearchScreen(
 private fun <T> ReleaseSearchPage(
     response: NetworkResponseWrapper<List<T>?>?,
     initialPrompt: String?,
+    innerPadding: PaddingValues,
     releaseCard: @Composable (T) -> Unit
 ) {
     Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -113,7 +115,7 @@ private fun <T> ReleaseSearchPage(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 8.dp)
+                        contentPadding = PaddingValues(top = 8.dp, bottom = innerPadding.calculateBottomPadding() + 8.dp)
                     ) {
                         items(releases) { release ->
                             Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

@@ -57,10 +57,10 @@
     <string name="internet_unavailable">Отсутствует интернет. Проверьте подключение. Возможно вы находитесь в регионе который не поддерживается.\n Возможно три волшебные буквы смогут вам помочь решить эту проблему</string>
     <string name="api_unavailable">Не которые данные не работают в вашем регионе,\nтри волшебные буквы могут помочь вам решить эту проблему</string>
     <string name="other_load_error">Не удалось загрузить данные. Попробуйте еще раз</string>
-    <string name="nav_home">Home</string>
-    <string name="nav_search">Search</string>
-    <string name="nav_history">History</string>
-    <string name="nav_profile">Profile</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_search">Поиск</string>
+    <string name="nav_history">История</string>
+    <string name="nav_profile">Профиль</string>
     <string name="calendar_title">Календарь</string>
     <string name="calendar_refresh">Обновить расписание</string>
     <string name="calendar_retry">Повторить</string>

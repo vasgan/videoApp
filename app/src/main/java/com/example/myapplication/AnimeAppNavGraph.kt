@@ -1,20 +1,18 @@
 package com.example.myapplication
 
+import android.os.Build
 import androidx.annotation.StringRes
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -104,29 +102,22 @@ fun AnimeAppNavGraph(
     val noBottomBarScreens = listOf(PLAYER_SCREEN_ROUTE)
     val showBottomBar = currentRoute !in noBottomBarScreens
 
+    val backdrop = if (showBottomBar && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        rememberGraphicsLayer()
+    } else null
     Scaffold(bottomBar = {
         if (showBottomBar) {
-            NavigationBar(modifier = Modifier.height(80.dp)) {
-                items.forEach { item ->
-                    NavigationBarItem(
-                        selected = selectedDest.isTopLevelSelected(item.route),
-                        onClick = {
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                painterResource(item.icon),
-                                contentDescription = stringResource(item.label)
-                            )
-                        },
-                        alwaysShowLabel = false
-                    )
+            FloatingBottomBar(
+                items = items,
+                selected = items.firstOrNull { selectedDest.isTopLevelSelected(it.route) },
+                backdrop = backdrop
+            ) { item ->
+                navController.navigate(item.route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
                 }
             }
         }
@@ -134,7 +125,10 @@ fun AnimeAppNavGraph(
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = modifier
+            modifier = if (backdrop == null) modifier else modifier.drawWithContent {
+                backdrop.record { this@drawWithContent.drawContent() }
+                drawLayer(backdrop)
+            }
         ) {
             navigation(
                 startDestination = MAIN_SCREEN_ROUTE,
@@ -206,7 +200,7 @@ fun AnimeAppNavGraph(
                 route = RootGraphs.HISTORY_GRAPH
             ) {
                 composable(HISTORY_SCREEN_ROUTE) {
-                    HistoryRoute(viewModelFactory, navActions, navController, false)
+                    HistoryRoute(viewModelFactory, navActions, navController, innerPadding, false)
                 }
 
                 releaseDetailsRoutes(
@@ -281,7 +275,7 @@ fun AnimeAppNavGraph(
                 }
 
                 composable(PROFILE_HISTORY_SCREEN_ROUTE) {
-                    HistoryRoute(viewModelFactory, navActions, navController, true)
+                    HistoryRoute(viewModelFactory, navActions, navController, innerPadding, true)
                 }
 
                 composable(SETTINGS_SCREEN_ROUTE) {
@@ -421,6 +415,7 @@ private fun HistoryRoute(
     viewModelFactory: ViewModelProvider.Factory,
     navActions: AnimeNavigation,
     navController: NavHostController,
+    innerPadding: PaddingValues,
     showBackButton: Boolean
 ) {
     val viewModel: HistoryViewModel = viewModel(factory = viewModelFactory)
@@ -436,7 +431,8 @@ private fun HistoryRoute(
         {
             navController.popBackStack()
         },
-        showBackButton
+        showBackButton,
+        innerPadding
     )
 }
 

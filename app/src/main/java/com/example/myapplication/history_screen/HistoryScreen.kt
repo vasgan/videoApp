@@ -41,7 +41,8 @@ fun HistoryScreen(
     viewModel: HistoryViewModel,
     onItemClick: (String, String, String?) -> Unit,
     onBackClick: () -> Unit,
-    showBackButton: Boolean
+    showBackButton: Boolean,
+    innerPadding: PaddingValues
 ) {
     val history by viewModel.historyUiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -56,7 +57,10 @@ fun HistoryScreen(
                     .padding(innerPaddingValues)
                     .fillMaxSize()
             ) {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
+                ) {
                     val currentHistory = history
                     when {
                         currentHistory == null -> {

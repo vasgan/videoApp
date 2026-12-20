@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import com.example.myapplication.withoutBottom
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -80,9 +81,9 @@ fun ListScreen(
         }
     }
 
-    val listPadding = PaddingValues(horizontal = 16.dp)
+    val listPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = innerPadding.calculateBottomPadding())
     ReleaseSourcePager(
-        modifier = Modifier.padding(innerPadding),
+        modifier = Modifier.padding(innerPadding.withoutBottom()),
         aniliberty = {
             AnilibertyPage(
                 innerPadding = listPadding,

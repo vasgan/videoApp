@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import com.example.myapplication.withoutBottom
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -100,7 +101,7 @@ fun CalendarScreen(innerPadding: PaddingValues, viewModel: CalendarViewModel) {
     }
 
     Scaffold(
-        modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+        modifier = Modifier.padding(innerPadding.withoutBottom()).consumeWindowInsets(innerPadding),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.calendar_title)) },
@@ -144,7 +145,10 @@ fun CalendarScreen(innerPadding: PaddingValues, viewModel: CalendarViewModel) {
                 }
 
                 else -> {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
+                    ) {
                         if (error != null) {
                             item {
                                 Text(
