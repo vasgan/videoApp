@@ -9,6 +9,11 @@
     <string name="series">Серия %1$s %2$s</string>
     <string name="history">История просмотров</string>
     <string name="settings">Настройки</string>
+    <string name="about_app">О приложении</string>
+    <string name="about_app_apis">Приложение использует API AniLiberty и Шикимори.</string>
+    <string name="about_aniliberty_api">API AniLiberty</string>
+    <string name="about_shikimori_api">Документация API Шикимори</string>
+    <string name="about_developer">Разработчик</string>
     <string name="player_settings">Настройки плеера</string>
     <string name="video_quality">Качество воспроизведения</string>
     <string name="video_quality_default">По умолчанию</string>
@@ -16,6 +21,12 @@
     <string name="video_quality_highest">Лучшее</string>
     <string name="video_quality_height">%1$dp</string>
     <string name="video_quality_unavailable">Нет доступных вариантов качества</string>
+    <string name="player_error_source">Источник: %1$s</string>
+    <string name="player_error_source_with_host">%1$s · %2$s</string>
+    <string name="player_error_source_unknown">неизвестен</string>
+    <string name="player_error_http">HTTP %1$d</string>
+    <string name="player_error_http_with_message">HTTP %1$d %2$s</string>
+    <string name="player_error_suggestion">Попробуйте сменить качество или включить другую серию.</string>
     <string name="auto_play_next_episode">Автовоспроизведение следующей серии</string>
     <string name="auto_skip_opening_and_ending">Автопропуск опенингов и эндингов</string>
     <string name="auto_skip_dreamcast_intro">Пропускать первые 5 секунд</string>

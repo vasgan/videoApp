@@ -29,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import com.example.myapplication.AnimeDestinations.ABOUT_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.CALENDAR_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.FAVORITE_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.HISTORY_SCREEN_ROUTE
@@ -61,6 +62,7 @@ import com.example.myapplication.main_screen.ListScreen
 import com.example.myapplication.main_screen.MainViewModel
 import com.example.myapplication.player.PlayerViewModel
 import com.example.myapplication.player.PlayerScreen
+import com.example.myapplication.profile_screen.AboutScreen
 import com.example.myapplication.profile_screen.ProfileScreen
 import com.example.myapplication.release_dreamcast.ReleaseDreamCastScreen
 import com.example.myapplication.release_dreamcast.ReleaseDreamCastViewModel
@@ -239,7 +241,8 @@ fun AnimeAppNavGraph(
                         },
                         onSettingsClick = {
                             navActions.navigateToSettingsScreen()
-                        }
+                        },
+                        onAboutClick = navActions::navigateToAboutScreen
                     )
                 }
 
@@ -291,6 +294,15 @@ fun AnimeAppNavGraph(
                     ) {
                         navController.popBackStack()
                     }
+                }
+
+                composable(ABOUT_SCREEN_ROUTE) {
+                    AboutScreen(
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding),
+                        onBackClick = { navController.popBackStack() }
+                    )
                 }
 
                 releaseDetailsRoutes(

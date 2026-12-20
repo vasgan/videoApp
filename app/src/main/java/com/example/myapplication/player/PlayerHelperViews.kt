@@ -4,10 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -241,60 +239,55 @@ fun PlayerControls(
     playerPlay: () -> Unit,
     seekForward: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
-        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            IconButton(
-                modifier = Modifier
-                    .padding(8.dp)
-                    .background(
-                        color = Color(LocalContext.current.getColor(R.color.button_transparent_color)),
-                        shape = CircleShape
-                    ), onClick = { seekBack() }) {
-                Icon(
-                    painterResource(R.drawable.baseline_skip_previous_24),
-                    null,
-                    tint = androidx.compose.ui.graphics.Color.Unspecified
-                )
-            }
-            IconButton(
-                modifier = Modifier
-                    .padding(8.dp)
-                    .background(
-                        color = Color(LocalContext.current.getColor(R.color.button_transparent_color)),
-                        shape = CircleShape
-                    ), onClick = {
+    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        IconButton(
+            modifier = Modifier
+                .padding(8.dp)
+                .background(
+                    color = Color(LocalContext.current.getColor(R.color.button_transparent_color)),
+                    shape = CircleShape
+                ), onClick = { seekBack() }) {
+            Icon(
+                painterResource(R.drawable.baseline_skip_previous_24),
+                null,
+                tint = androidx.compose.ui.graphics.Color.Unspecified
+            )
+        }
+        IconButton(
+            modifier = Modifier
+                .padding(8.dp)
+                .background(
+                    color = Color(LocalContext.current.getColor(R.color.button_transparent_color)),
+                    shape = CircleShape
+                ), onClick = {
 
-                    if (isPlaybackRequested) {
-                        playerPause()
-                    } else {
-                        playerPlay()
-                    }
-                }) {
-                Icon(
-                    painter = if (isPlaybackRequested) painterResource(R.drawable.baseline_pause_24)
-                    else painterResource(
-                        R.drawable.baseline_play_arrow_24
-                    ),
-                    contentDescription = null,
-                    tint = Color.Unspecified
-                )
-            }
-            IconButton(
-                modifier = Modifier
-                    .padding(8.dp)
-                    .background(
-                        color = Color(LocalContext.current.getColor(R.color.button_transparent_color)),
-                        shape = CircleShape
-                    ), onClick = { seekForward() }) {
-                Icon(
-                    painterResource(R.drawable.baseline_skip_next_24),
-                    null,
-                    tint = Color.Unspecified
-                )
-            }
+                if (isPlaybackRequested) {
+                    playerPause()
+                } else {
+                    playerPlay()
+                }
+            }) {
+            Icon(
+                painter = if (isPlaybackRequested) painterResource(R.drawable.baseline_pause_24)
+                else painterResource(
+                    R.drawable.baseline_play_arrow_24
+                ),
+                contentDescription = null,
+                tint = Color.Unspecified
+            )
+        }
+        IconButton(
+            modifier = Modifier
+                .padding(8.dp)
+                .background(
+                    color = Color(LocalContext.current.getColor(R.color.button_transparent_color)),
+                    shape = CircleShape
+                ), onClick = { seekForward() }) {
+            Icon(
+                painterResource(R.drawable.baseline_skip_next_24),
+                null,
+                tint = Color.Unspecified
+            )
         }
     }
 }

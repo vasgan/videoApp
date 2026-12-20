@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
 
@@ -19,7 +20,8 @@ fun ProfileScreen(
     onFavoriteClick: () -> Unit,
     onWillWatchClick: () -> Unit,
     onHistoryClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    onAboutClick: () -> Unit
 ) {
     val localContext = LocalContext.current
     Column(modifier = Modifier.padding(innerPadding)) {
@@ -36,6 +38,7 @@ fun ProfileScreen(
         ItemProfileElement(text = localContext.getString(R.string.settings)) {
             onSettingsClick()
         }
+        ItemProfileElement(text = stringResource(R.string.about_app), click = onAboutClick)
     }
 }
 

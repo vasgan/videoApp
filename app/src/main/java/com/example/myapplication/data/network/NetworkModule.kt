@@ -11,6 +11,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
 
+internal const val ANILIBERTY_BASE_URL = "https://api.anilibria.app/api/v1/"
+
 @Module
 class NetworkModule {
     @Provides
@@ -35,7 +37,7 @@ class NetworkModule {
     @Singleton
     fun provideRetrofit(client: OkHttpClient): Retrofit {
         return Retrofit.Builder()
-            .baseUrl("https://api.anilibria.app/api/v1/")
+            .baseUrl(ANILIBERTY_BASE_URL)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()

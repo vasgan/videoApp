@@ -2,6 +2,7 @@ package com.example.myapplication
 
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hierarchy
+import com.example.myapplication.AnimeDestinations.ABOUT_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.FAVORITE_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.SETTINGS_SCREEN_ROUTE
 import com.example.myapplication.AnimeDestinations.WILL_WATCH_SCREEN_ROUTE
@@ -63,6 +64,7 @@ object AnimeDestinations {
     const val HISTORY_SCREEN_ROUTE = HISTORY_SCREEN
     const val PROFILE_HISTORY_SCREEN_ROUTE = "$PROFILE_SCREEN/$HISTORY_SCREEN"
     const val SETTINGS_SCREEN_ROUTE = SETTINGS_SCREEN
+    const val ABOUT_SCREEN_ROUTE = "$PROFILE_SCREEN/about"
     const val PLAYER_SCREEN_ROUTE = "$PLAYER_SCREEN?$PLAYER_URLS={$PLAYER_URLS}"
     const val RELEASE_DREAMCAST_SCREEN_ROUTE = RELEASE_DREAM_CAST_SCREEN
 
@@ -149,6 +151,12 @@ class AnimeNavigation(private val navController: NavController) {
 
     fun navigateToSettingsScreen() {
         navController.navigate(SETTINGS_SCREEN_ROUTE)
+    }
+
+    fun navigateToAboutScreen() {
+        navController.navigate(ABOUT_SCREEN_ROUTE) {
+            launchSingleTop = true
+        }
     }
 
     fun navigateFromFavoriteToReleaseScreen(releaseId: String) {

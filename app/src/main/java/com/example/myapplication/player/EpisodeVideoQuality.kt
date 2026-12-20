@@ -44,16 +44,22 @@ internal class EpisodeVideoQuality(private val player: Player) {
     }
 
     fun selectHeight(height: Int) {
-        if (height !in availableHeights || (manualHeight == height && selectedHeight == height)) return
+        if (height !in availableHeights) return
+
+        val retryPlayback = player.playerError != null && player.isCommandAvailable(Player.COMMAND_PREPARE)
+        if (!retryPlayback && manualHeight == height && selectedHeight == height) return
 
         manualHeight = height
         val url = sources.separateStreams[height]
-        if (url == null) {
-            updateTracks()
-        } else if (selectedHeight != height) {
+        if (url != null && selectedHeight != height) {
             selectedHeight = height
             loadStream(url, player.currentPosition)
+            return
         }
+
+        if (url == null) updateTracks()
+        // A track override does not restart playback after Media3 enters the idle state.
+        if (retryPlayback) player.prepare()
     }
 
     fun updateTracks() {

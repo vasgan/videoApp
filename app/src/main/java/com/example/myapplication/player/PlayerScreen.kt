@@ -60,6 +60,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.ui.PlayerView
@@ -173,6 +174,23 @@ fun PlayerScreen(
     }
 
     if (player != null && videoQuality != null) {
+        // The in-process player retains the original HTTP exception and request details.
+        val errorPlayer = PlayerHolder.player ?: player
+        var playbackError by remember(errorPlayer) {
+            mutableStateOf(errorPlayer.errorDetails(errorPlayer.playerError))
+        }
+        DisposableEffect(errorPlayer) {
+            val listener = object : Player.Listener {
+                override fun onPlayerErrorChanged(error: PlaybackException?) {
+                    playbackError = errorPlayer.errorDetails(error)
+                    if (error != null) viewModel.showControls()
+                }
+            }
+            errorPlayer.addListener(listener)
+            listener.onPlayerErrorChanged(errorPlayer.playerError)
+            onDispose { errorPlayer.removeListener(listener) }
+        }
+
         var activeSkipSegment by remember(player) { mutableStateOf<SkipSegment?>(null) }
         var dismissedSkipSegment by remember(player) { mutableStateOf<SkipSegment?>(null) }
         fun clampSeekPosition(positionMs: Long): Long {
@@ -375,6 +393,36 @@ fun PlayerScreen(
                     SupportPlayerView(Modifier.align(Alignment.TopCenter), "x2")
                 }
             }
+            val releaseSource = ReleaseSource.fromValue(doubers)
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                playbackError?.let { PlayerErrorOverlay(it, releaseSource) }
+                AnimatedVisibility(
+                    visible = controlsVisible,
+                    enter = fadeIn(animationSpec = tween(600)),
+                    exit = fadeOut(animationSpec = tween(600))
+                ) {
+                    PlayerControls(
+                        isPlaybackRequested,
+                        seekBack = {
+                            changeEpisode(episodeNumber - 1)
+                        }, playerPause = {
+                            player.pause()
+                        }, playerPlay = {
+                            controlsInteraction++
+                            if (player.playbackState == Player.STATE_ENDED) {
+                                val startPosition = viewModel.episodeStartPosition(0L)
+                                if (startPosition > 0) player.seekTo(startPosition) else player.seekToDefaultPosition()
+                            }
+                            player.play()
+                        }, seekForward = {
+                            changeEpisode(episodeNumber + 1)
+                        })
+                }
+            }
             AnimatedVisibility(
                 visible = controlsVisible,
                 enter = fadeIn(animationSpec = tween(600)),
@@ -391,23 +439,6 @@ fun PlayerScreen(
                         .windowInsetsTopHeight(topInsets)
                         .background(Color.Black.copy(alpha = 0.65f))
                 )
-                //Кнопки переключить серию, плей пауз
-                PlayerControls(
-                    isPlaybackRequested,
-                    seekBack = {
-                        changeEpisode(episodeNumber - 1)
-                    }, playerPause = {
-                        player.pause()
-                    }, playerPlay = {
-                        controlsInteraction++
-                        if (player.playbackState == Player.STATE_ENDED) {
-                            val startPosition = viewModel.episodeStartPosition(0L)
-                            if (startPosition > 0) player.seekTo(startPosition) else player.seekToDefaultPosition()
-                        }
-                        player.play()
-                    }, seekForward = {
-                        changeEpisode(episodeNumber + 1)
-                    })
                 //Верхний бар плеера
                 TopBarPlayer(
                     Modifier
@@ -415,7 +446,7 @@ fun PlayerScreen(
                         .windowInsetsPadding(topInsets)
                         .padding(end = 16.dp, bottom = 16.dp),
                     release,
-                    ReleaseSource.fromValue(doubers),
+                    releaseSource,
                     episodeNumber,
                     onBackClick, {
                         controlsInteraction++
