@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,12 +25,17 @@ import com.example.myapplication.ui.theme.PlayerColor
 
 
 @Composable
-fun ReleaseElementView(item: ReleasesElementResponse, onItemClick: (String) -> Unit) {
+fun ReleaseElementView(
+    item: ReleasesElementResponse,
+    onItemClick: (String) -> Unit,
+    showEpisodeCount: Boolean = false,
+    descriptionMaxLines: Int = 4
+) {
     ConstraintLayout(
         Modifier
             .fillMaxWidth()
             .clickable { onItemClick(item.id) }) {
-        val (image, title, description) = createRefs()
+        val (image, title, description, episodes) = createRefs()
         ShimmerImage(
             "https://aniliberty.top/" + item.poster.preview,
             Modifier.constrainAs(image) {
@@ -51,9 +57,10 @@ fun ReleaseElementView(item: ReleasesElementResponse, onItemClick: (String) -> U
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.bodyLarge
         )
-        if (item.description != null && item.description != "null") {
+        val hasDescription = item.description != null && item.description != "null"
+        if (hasDescription) {
             Text(
-                text = item.description,
+                text = item.description.orEmpty(),
                 modifier = Modifier
                     .constrainAs(description) {
                         top.linkTo(title.bottom)
@@ -63,14 +70,38 @@ fun ReleaseElementView(item: ReleasesElementResponse, onItemClick: (String) -> U
                     }
                     .padding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)),
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 4
+                maxLines = descriptionMaxLines
                 )
+        }
+        if (showEpisodeCount) {
+            item.latestEpisode?.let { latestEpisode ->
+                Text(
+                    text = LocalContext.current.getString(
+                        R.string.episodes,
+                        latestEpisode.ordinal.toString(),
+                        item.episodesTotal?.toString() ?: "?"
+                    ),
+                    modifier = Modifier
+                        .constrainAs(episodes) {
+                            top.linkTo(if (hasDescription) description.bottom else title.bottom)
+                            start.linkTo(image.end)
+                            end.linkTo(parent.end)
+                            width = Dimension.fillToConstraints
+                        }
+                        .padding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
     }
 }
 
 @Composable
-fun ReleaseElementViewDreamCast(item: DreamCastReleaseElement, onItemClick: (String) -> Unit) {
+fun ReleaseElementViewDreamCast(
+    item: DreamCastReleaseElement,
+    compactDetails: Boolean = false,
+    onItemClick: (String) -> Unit
+) {
     ConstraintLayout(
         Modifier
             .fillMaxWidth()
@@ -108,6 +139,7 @@ fun ReleaseElementViewDreamCast(item: DreamCastReleaseElement, onItemClick: (Str
                     width = Dimension.fillToConstraints
                 }
                 .padding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)),
+            style = if (compactDetails) MaterialTheme.typography.bodySmall else LocalTextStyle.current,
             maxLines = 4
         )
         Text(
@@ -123,6 +155,7 @@ fun ReleaseElementViewDreamCast(item: DreamCastReleaseElement, onItemClick: (Str
                     width = Dimension.fillToConstraints
                 }
                 .padding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)),
+            style = if (compactDetails) MaterialTheme.typography.bodySmall else LocalTextStyle.current,
             maxLines = 4
         )
     }

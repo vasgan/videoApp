@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -80,7 +81,17 @@ fun FavoriteScreen(
                         else -> {
                             items(currentFavorite.size) { i ->
                                 val entry = currentFavorite[i]
-                                Row {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onItemClick(
+                                                entry.id.toString(),
+                                                entry.doubers,
+                                                entry.url
+                                            )
+                                        }
+                                ) {
                                     ShimmerImage(
                                         ReleaseSource.posterUrl(
                                             entry.doubers,
@@ -96,13 +107,6 @@ fun FavoriteScreen(
 
                                     Column(
                                         modifier = Modifier
-                                            .clickable {
-                                                onItemClick(
-                                                    entry.id.toString(),
-                                                    entry.doubers,
-                                                    entry.url
-                                                )
-                                            }
                                             .padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
                                     ) {
                                         Text(

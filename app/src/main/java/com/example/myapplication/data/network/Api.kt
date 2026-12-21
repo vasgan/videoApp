@@ -14,8 +14,11 @@ import retrofit2.http.Query
 
 @Keep
 interface Api {
-    @GET("anime/catalog/releases")
-    suspend fun getReleases(@Query("page") page: Int): BaseResponseWrapper<List<ReleasesElementResponse>>
+    @GET("anime/releases/latest")
+    suspend fun getLatestReleases(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int
+    ): BaseResponseWrapper<List<ReleasesElementResponse>>
 
     @GET("anime/releases/{id}")
     suspend fun getRelease(@Path("id") id: String): FullReleaseResponse

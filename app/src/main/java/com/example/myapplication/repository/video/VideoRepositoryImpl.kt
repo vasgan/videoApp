@@ -31,7 +31,7 @@ class VideoRepositoryImpl @Inject constructor(
     override fun getReleases(page: Int): Flow<NetworkResponseWrapper<List<ReleasesElementResponse>>> {
         return flow {
             emit(Loading())
-            val result = api.getReleases(page)
+            val result = api.getLatestReleases(page, 25)
             if (result.isSuccessful) {
                 result.body()?.let {
                     emit(Success(it.data))

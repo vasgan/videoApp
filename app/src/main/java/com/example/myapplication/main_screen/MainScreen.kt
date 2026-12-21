@@ -147,7 +147,12 @@ private fun AnilibertyPage(
                         items(elements.size) { item ->
                             if (item > elements.lastIndex - 3)
                                 onScrollEnd()
-                            ReleaseElementView(elements[item], onItemClick)
+                            ReleaseElementView(
+                                elements[item],
+                                onItemClick,
+                                showEpisodeCount = true,
+                                descriptionMaxLines = 3
+                            )
                         }
                     }
                     if (state is LoadingNextAl)
@@ -213,7 +218,7 @@ private fun DreamCastPage(
                         items(list.size) { item ->
                             if (item > list.lastIndex - 3)
                                 onScrollEnd()
-                            ReleaseElementViewDreamCast(list[item]) {
+                            ReleaseElementViewDreamCast(list[item], compactDetails = true) {
                                 onItemClick(list[item])
                             }
                         }
